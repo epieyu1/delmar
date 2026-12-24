@@ -57,6 +57,8 @@ jobs:
       - name: Configurar Google Chrome para suite Gauntlet
         id: chrome
         uses: browser-actions/setup-chrome@v1
+        with:
+          chrome-channel: chrome
 
       - name: Ejecutar suite Gauntlet (HTML, 112 layouts, WCAG 2.2 AA, D1–D5)
         env:
