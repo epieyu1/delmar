@@ -1,4 +1,12 @@
-import { mkdirSync, statSync, existsSync, writeFileSync, readFileSync } from "node:fs";
+import {
+  mkdirSync,
+  statSync,
+  existsSync,
+  writeFileSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+} from "node:fs";
 import { products, slides } from "../src/catalogo.mjs";
 import { prepareHeroVideo } from "./video.mjs";
 
@@ -11,17 +19,22 @@ try {
 
 mkdirSync("dist/img", { recursive: true });
 const metadata = {};
+const activeImages = new Set();
 
 async function prepare(file, name, widths, crop, quality = 84) {
   const cached = previous[name];
+  const fotosMtime = statSync("herramientas/fotos.mjs").mtimeMs;
+  const sourceMtime = Math.max(statSync(file).mtimeMs, fotosMtime);
   if (
     cached &&
     cached.sizes.every((w) => {
-      const out = "dist/img/" + name + "-" + w + ".webp";
-      return existsSync(out) && statSync(out).mtimeMs > statSync(file).mtimeMs;
+      const fileName = name + "-" + w + ".webp";
+      const out = "dist/img/" + fileName;
+      return existsSync(out) && statSync(out).mtimeMs > sourceMtime;
     })
   ) {
     metadata[name] = cached;
+    for (const w of cached.sizes) activeImages.add(name + "-" + w + ".webp");
     return;
   }
   const sharp = await getSharp();
@@ -29,15 +42,10 @@ async function prepare(file, name, widths, crop, quality = 84) {
   const sizes = [...new Set(widths.map((w) => Math.min(w, width)))];
   metadata[name] = { width, height, sizes };
   for (const w of sizes) {
-    const out = "dist/img/" + name + "-" + w + ".webp";
-    if (
-      existsSync(out) &&
-      statSync(out).mtimeMs >
-        Math.max(
-          statSync(file).mtimeMs,
-          statSync("herramientas/fotos.mjs").mtimeMs,
-        )
-    ) {
+    const fileName = name + "-" + w + ".webp";
+    activeImages.add(fileName);
+    const out = "dist/img/" + fileName;
+    if (existsSync(out) && statSync(out).mtimeMs > sourceMtime) {
       continue;
     }
     const image = sharp(file);
@@ -102,4 +110,12 @@ if (existsSync(flowerFile)) {
 
 writeFileSync("herramientas/medidas.json", JSON.stringify(metadata));
 console.log(Object.keys(metadata).length, "series de imágenes WebP");
-await prepareHeroVideo();
+
+const heroPosters = await prepareHeroVideo();
+for (const poster of heroPosters) activeImages.add(poster);
+
+for (const existing of readdirSync("dist/img")) {
+  if (!activeImages.has(existing)) {
+    rmSync("dist/img/" + existing, { recursive: true, force: true });
+  }
+}

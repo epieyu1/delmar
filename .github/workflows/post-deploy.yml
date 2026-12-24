@@ -1,0 +1,55 @@
+name: Verificación Post-Despliegue — Producción Del Mar
+
+on:
+  deployment_status:
+  workflow_dispatch:
+    inputs:
+      target_url:
+        description: "URL publicada a verificar en modo solo lectura"
+        required: false
+        default: "https://delmar-eta.vercel.app"
+      expected_build_id:
+        description: "Identificador build.txt esperado (opcional)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: post-deploy-delmar-${{ github.event.deployment.environment || 'manual' }}
+  cancel-in-progress: false
+
+jobs:
+  smoke-production:
+    name: Smoke Test de Producción (14 controles de solo lectura)
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'deployment_status' &&
+       github.event.deployment_status.state == 'success' &&
+       github.event.deployment.environment == 'Production')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Clonar repositorio
+        uses: actions/checkout@v7
+
+      - name: Configurar Node.js 24 LTS desde .nvmrc
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: ".nvmrc"
+
+      - name: Verificar disponibilidad, cabeceras, SEO, activos y erradicación de /admin
+        env:
+          VERIFY_URL: ${{ inputs.target_url || 'https://delmar-eta.vercel.app' }}
+          EXPECTED_BUILD_ID: ${{ inputs.expected_build_id || '' }}
+          POST_DEPLOY_OUT: evidencia/post-deploy/resultado.json
+        run: node pruebas/post-deploy.mjs
+
+      - name: Publicar evidencia de verificación post-despliegue
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: post-deploy-${{ github.run_id }}
+          path: evidencia/post-deploy/
+          retention-days: 14

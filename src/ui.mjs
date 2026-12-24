@@ -1,5 +1,5 @@
 import { cover } from "./portada.mjs";
-import { money, products, general, phone, chat, domain, effectivePrice } from "./catalogo.mjs";
+import { money, products, general, chat, domain, effectivePrice } from "./catalogo.mjs";
 import sizes from "../herramientas/medidas.json" with { type: "json" };
 export const escape = (s) =>
   String(s)

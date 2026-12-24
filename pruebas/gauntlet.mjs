@@ -1012,6 +1012,20 @@ try {
   }
   check("D5 cero rastro admin y secretos en dist", distHits.length === 0, distHits);
 
+  // D4: Aislamiento de analítica (solo host canónico de producción; Preview/Local nunca escriben en intent_events)
+  const indexHtmlRaw = fs.readFileSync("dist/index.html", "utf8");
+  const siteJsRaw = fs.readFileSync("dist/site.js", "utf8");
+  const expectedProdHost = new URL(domain).hostname;
+  const staleFontsPresent = ["bricolage.woff2", "jakarta.woff2", "fraunces.woff2", "figtree.woff2"].some((f) =>
+    fs.existsSync("dist/" + f),
+  );
+  check(
+    "D4 aislamiento host analítica y poda de activos obsoletos en dist",
+    indexHtmlRaw.includes(`"host":"${expectedProdHost}"`) &&
+      siteJsRaw.includes("location.hostname !== analyticsCfg.host") &&
+      !staleFontsPresent,
+  );
+
   // D2 + D3: Compilación dinámica N != 12 (N = 5) con oferta vigente y estado por_encargo
   let dynamicOk = false;
   try {
