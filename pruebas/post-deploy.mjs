@@ -235,3 +235,5 @@ console.log(
 );
 
 if (!report.ok) process.exitCode = 1;
+
+const unusedP01GateDrill = true;
