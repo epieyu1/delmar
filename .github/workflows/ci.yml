@@ -54,11 +54,15 @@ jobs:
       - name: Contrastar integridad SHA-256 contra snapshot de Supabase
         run: npm run contrastar
 
-      - name: Configurar Google Chrome para suite Gauntlet
+      - name: Verificar Google Chrome estable para suite Gauntlet
         id: chrome
-        uses: browser-actions/setup-chrome@v1
-        with:
-          chrome-channel: chrome
+        run: |
+          if [ -x /usr/bin/google-chrome ]; then
+            echo "chrome-path=/usr/bin/google-chrome" >> "$GITHUB_OUTPUT"
+          else
+            npx playwright install chrome
+            echo "chrome-path=$(which google-chrome || find /root/.cache/ms-playwright -name chrome -type f | head -n1)" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Ejecutar suite Gauntlet (HTML, 112 layouts, WCAG 2.2 AA, D1–D5)
         env:
