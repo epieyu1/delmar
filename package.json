@@ -1,22 +1,39 @@
 {
-  "name": "delmar",
-  "private": true,
-  "version": "1.0.0",
+  "name": "del-mar-artesanias",
   "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "preview": "vite preview"
+  "private": true,
+  "engines": {
+    "node": ">=22"
   },
-  "dependencies": {
-    "@supabase/supabase-js": "^2.118.0",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1"
+  "scripts": {
+    "lint:syntax": "node --check src/site.js && node --check src/catalogo.mjs && node --check src/portada.mjs && node --check src/ui.mjs && node --check herramientas/origen.mjs && node --check herramientas/sincronizar.mjs && node --check herramientas/fotos.mjs && node --check herramientas/video.mjs && node --check herramientas/build.mjs && node --check herramientas/contrastar.mjs && node --check herramientas/serve.mjs && node --check pruebas/gauntlet.mjs && node --check pruebas/motores.mjs && node --check pruebas/lighthouse.mjs && node --check pruebas/entrega.mjs",
+    "build": "node herramientas/fotos.mjs && node herramientas/build.mjs",
+    "build:sync": "node herramientas/sincronizar.mjs",
+    "preview": "node herramientas/serve.mjs",
+    "dev": "npm run build && npm run preview",
+    "gauntlet": "node pruebas/entrega.mjs",
+    "lighthouse": "node pruebas/lighthouse.mjs",
+    "contrastar": "node herramientas/contrastar.mjs",
+    "motores": "PLAYWRIGHT_BROWSERS_PATH=0 node pruebas/motores.mjs",
+    "gauntlet:tecnica": "npm run build && node pruebas/gauntlet.mjs",
+    "gauntlet:veredicto": "node pruebas/entrega.mjs --veredicto"
   },
   "devDependencies": {
-    "@types/react": "^18.3.12",
-    "@types/react-dom": "^18.3.1",
-    "@vitejs/plugin-react": "^4.3.4",
-    "vite": "^5.4.11"
+    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
+    "@fontsource-variable/figtree": "^5.3.1",
+    "@fontsource-variable/fraunces": "^5.3.2",
+    "@fontsource-variable/inter": "^5.3.2",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@fontsource/damion": "^5.3.1",
+    "axe-core": "^4.14.1",
+    "html-validate": "^11.29.0",
+    "lighthouse": "^13.9.0",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
+    "puppeteer-core": "^26.3.0",
+    "sharp": "^0.35.6"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.3.0"
   }
 }

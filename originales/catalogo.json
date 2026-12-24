@@ -1,0 +1,591 @@
+[
+  {
+    "id": "mochilon-wayuu-gran-capacidad-kanaas",
+    "card_name": "Mochilón Wayúu Kanaas",
+    "title": "Mochilón Wayúu Kanaas",
+    "name": "Mochilón Wayuu Gran Capacidad – Simbología Kanaas",
+    "price": 220000,
+    "sale_price": null,
+    "sale_starts_at": null,
+    "sale_ends_at": null,
+    "is_special_offer": false,
+    "badge": null,
+    "images": [
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/mochilon-wayuu-gran-capacidad-kanaas/1.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/mochilon-wayuu-gran-capacidad-kanaas/2.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/mochilon-wayuu-gran-capacidad-kanaas/3.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/mochilon-wayuu-gran-capacidad-kanaas/4.jpeg"
+    ],
+    "photoFiles": [
+      "1.jpeg",
+      "2.jpeg",
+      "3.jpeg",
+      "4.jpeg"
+    ],
+    "views": [
+      "Rombos naranja, café y marfil",
+      "Figuras claras sobre café y borla lateral",
+      "Triángulos en negro y marfil",
+      "Gaza tejida y figuras en dos tonos"
+    ],
+    "mainView": 1,
+    "status": "disponible",
+    "lead_time_days": null,
+    "category": "Mochilas",
+    "short_desc": "Las figuras geométricas recorren el cuerpo de este mochilón de gran capacidad. Una gaza ancha permite llevarlo al hombro. En un costado, la borla reúne los colores del tejido.",
+    "craft_note": "Tejido a mano por artesanas Wayúu de La Guajira.",
+    "details": [],
+    "sort_order": 0,
+    "featured": true,
+    "editorial_selfie_path": null,
+    "editorial_label": null
+  },
+  {
+    "id": "mini-bucket-bag-artesanal-verde-oliva-beige",
+    "card_name": "Bolso verde oliva",
+    "title": "Bolso verde oliva",
+    "name": "Mini Bucket Bag Artesanal – Verde Oliva & Beige (Interior Impermeable)",
+    "price": 110000,
+    "sale_price": null,
+    "sale_starts_at": null,
+    "sale_ends_at": null,
+    "is_special_offer": false,
+    "badge": null,
+    "images": [
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/mini-bucket-bag-artesanal-verde-oliva-beige/1.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/mini-bucket-bag-artesanal-verde-oliva-beige/2.jpeg"
+    ],
+    "photoFiles": [
+      "1.jpeg",
+      "2.jpeg"
+    ],
+    "views": [
+      "Cargadera de aros en marfil",
+      "Tula interior con cierre fruncido"
+    ],
+    "mainView": 1,
+    "status": "disponible",
+    "lead_time_days": null,
+    "category": "Bolsos",
+    "short_desc": "El cuerpo cilíndrico reúne tres franjas de color. Cada aro de la cargadera va forrado en hilo marfil.",
+    "craft_note": "En el interior lleva un bolsillo y una tula impermeable con cierre de cordón.",
+    "details": [
+      {
+        "label": "Material",
+        "value": "Hilo tejido de alta calidad y tula interna con forro impermeable."
+      },
+      {
+        "label": "Gaza",
+        "value": "Cargadera de hombro/cruzada en argollas tejidas tono marfil."
+      },
+      {
+        "label": "Inclusiones",
+        "value": "Bolsa protectora interna impermeable con cordón ajustador y bolsillo interno."
+      },
+      {
+        "label": "Uso",
+        "value": "Ideal para uso diario, playa, clima cálido y eventos."
+      }
+    ],
+    "sort_order": 1,
+    "featured": true,
+    "editorial_selfie_path": "delmar/mini-bucket-bag-artesanal-verde-oliva-beige/selfie.png",
+    "editorial_label": "Bolso verde oliva"
+  },
+  {
+    "id": "mini-mochila-artesanal-lujo-bordado-floral-perlas",
+    "card_name": "Mini mochila floral",
+    "title": "Mini mochila floral",
+    "name": "Mini Mochila Artesanal de Lujo – Edición Bordado Floral & Perlas",
+    "price": 90000,
+    "sale_price": null,
+    "sale_starts_at": null,
+    "sale_ends_at": null,
+    "is_special_offer": false,
+    "badge": null,
+    "images": [
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/mini-mochila-artesanal-lujo-bordado-floral-perlas/1.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/mini-mochila-artesanal-lujo-bordado-floral-perlas/2.jpeg"
+    ],
+    "photoFiles": [
+      "1.jpeg",
+      "2.jpeg"
+    ],
+    "views": [
+      "Flores azules y moradas con dos borlas marfil",
+      "Flor rosada y perlas en el reverso"
+    ],
+    "mainView": 1,
+    "status": "disponible",
+    "lead_time_days": null,
+    "category": "Mochilas",
+    "short_desc": "Sobre el tejido marfil, las flores y las hojas bordadas se mezclan con pequeñas perlas y pedrería. El cordón de ajuste termina en dos borlas largas.",
+    "craft_note": "Bordado y aplicación de cuentas a mano, una a una.",
+    "details": [
+      {
+        "label": "Confección",
+        "value": "Tejido artesanal con aplicación de pedrería y perlas pieza por pieza."
+      },
+      {
+        "label": "Estilo",
+        "value": "Bolso de mano/hombro de formato compacto con acabados de alta gama."
+      }
+    ],
+    "sort_order": 2,
+    "featured": true,
+    "editorial_selfie_path": "delmar/mini-mochila-artesanal-lujo-bordado-floral-perlas/selfie.png",
+    "editorial_label": "Mini mochila floral"
+  },
+  {
+    "id": "llavero-souvenir-kasha-wayuu-borla-artesanal",
+    "card_name": "Llaveros Kasha y pompón",
+    "title": "Llaveros Kasha y pompón",
+    "name": "Llaveros Souvenir Wayuu Artesanales – Kasha y Pompón",
+    "price": 10000,
+    "sale_price": null,
+    "sale_starts_at": null,
+    "sale_ends_at": null,
+    "is_special_offer": false,
+    "badge": null,
+    "images": [
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/llavero-souvenir-kasha-wayuu-borla-artesanal/1.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/llavero-souvenir-kasha-wayuu-borla-artesanal/2.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/llavero-souvenir-kasha-wayuu-borla-artesanal/3.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/llavero-souvenir-kasha-wayuu-borla-artesanal/4.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/llavero-souvenir-kasha-wayuu-borla-artesanal/5.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/llavero-souvenir-kasha-wayuu-borla-artesanal/6.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/llavero-souvenir-kasha-wayuu-borla-artesanal/7.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/llavero-souvenir-kasha-wayuu-borla-artesanal/8.jpeg"
+    ],
+    "photoFiles": [
+      "1.jpeg",
+      "2.jpeg",
+      "3.jpeg",
+      "4.jpeg",
+      "5.jpeg",
+      "6.jpeg",
+      "7.jpeg",
+      "8.jpeg"
+    ],
+    "views": [
+      "Kasha con borla amarilla",
+      "Kasha con borla azul",
+      "Kasha con borla naranja",
+      "Kasha con borla beige",
+      "Kasha con borla fucsia",
+      "Kasha con borla rosa",
+      "Pompones verdes, rosas y blancos",
+      "Pompones multicolores"
+    ],
+    "mainView": 1,
+    "status": "disponible",
+    "lead_time_days": null,
+    "category": "Llaveros",
+    "short_desc": "El pequeño tambor Kasha está pintado a mano y lleva una borla de hilo. También hay una versión de pompones multicolores.",
+    "craft_note": "Selecciona una foto para consultar por ese modelo y color.",
+    "details": [
+      {
+        "label": "Confección",
+        "value": "El diseño Kasha está pintado a mano con simbología tradicional y borla de hilo denso."
+      },
+      {
+        "label": "Referencias",
+        "value": "Diseño Kasha Wayuu y modelos de pompón multicolor."
+      },
+      {
+        "label": "Origen del Kasha",
+        "value": "Artesanía colombiana de La Guajira."
+      }
+    ],
+    "sort_order": 3,
+    "featured": false,
+    "editorial_selfie_path": null,
+    "editorial_label": null
+  },
+  {
+    "id": "monedero-pouch-pequeno-bordado-con-asa",
+    "card_name": "Monedero bordado",
+    "title": "Monedero bordado",
+    "name": "Monedero / Pouch Pequeño Bordado con Asa",
+    "price": 12000,
+    "sale_price": null,
+    "sale_starts_at": null,
+    "sale_ends_at": null,
+    "is_special_offer": false,
+    "badge": null,
+    "images": [
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/monedero-pouch-pequeno-bordado-con-asa/1.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/monedero-pouch-pequeno-bordado-con-asa/2.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/monedero-pouch-pequeno-bordado-con-asa/3.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/monedero-pouch-pequeno-bordado-con-asa/4.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/monedero-pouch-pequeno-bordado-con-asa/5.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/monedero-pouch-pequeno-bordado-con-asa/6.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/monedero-pouch-pequeno-bordado-con-asa/7.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/monedero-pouch-pequeno-bordado-con-asa/8.jpeg"
+    ],
+    "photoFiles": [
+      "1.jpeg",
+      "2.jpeg",
+      "3.jpeg",
+      "4.jpeg",
+      "5.jpeg",
+      "6.jpeg",
+      "7.jpeg",
+      "8.jpeg"
+    ],
+    "views": [
+      "Ojo sobre fondo rosa",
+      "Ojo multicolor",
+      "Flor sobre fondo oscuro",
+      "Hojas en rosa y naranja",
+      "Corazón azul",
+      "Geometría en tonos tierra",
+      "Flores en tonos tierra",
+      "Hojas de colores"
+    ],
+    "mainView": 1,
+    "status": "disponible",
+    "lead_time_days": null,
+    "category": "Bolsos",
+    "short_desc": "El bordado en relieve le da al frente una textura mullida. La cremallera recorre el borde superior y el asa trenzada se lleva en la muñeca.",
+    "craft_note": "Bordado con aguja de relieve. Elige una foto para preguntar por ese motivo.",
+    "details": [
+      {
+        "label": "Material",
+        "value": "Hilo/lana tejida con relieve mullido tipo punch needle."
+      },
+      {
+        "label": "Cierre",
+        "value": "Cremallera con asa para muñeca."
+      },
+      {
+        "label": "Motivos disponibles",
+        "value": "Ojo místico, flores vibrantes, corazón azul y geometrías en tonos tierra y café."
+      },
+      {
+        "label": "Uso",
+        "value": "Monedero, tarjetero, organizador de llaves o estuche de cosméticos pequeños."
+      }
+    ],
+    "sort_order": 4,
+    "featured": true,
+    "editorial_selfie_path": null,
+    "editorial_label": null
+  },
+  {
+    "id": "mini-bolso-porta-celular-tejido-relieve-edicion-mariposa",
+    "card_name": "Bolso mariposa",
+    "title": "Bolso mariposa",
+    "name": "Mini Bolso Porta Celular Tejido en Relieve – Edición Mariposa",
+    "price": 30000,
+    "sale_price": null,
+    "sale_starts_at": null,
+    "sale_ends_at": null,
+    "is_special_offer": false,
+    "badge": null,
+    "images": [
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/mini-bolso-porta-celular-tejido-relieve-edicion-mariposa/1.jpeg"
+    ],
+    "photoFiles": [
+      "1.jpeg"
+    ],
+    "views": [
+      "Mariposa naranja sobre azul"
+    ],
+    "mainView": 1,
+    "status": "disponible",
+    "lead_time_days": null,
+    "category": "Bolsos",
+    "short_desc": "Una mariposa de alas naranjas ocupa el frente de este bolso vertical para el celular. El cordón azul permite llevarlo al hombro.",
+    "craft_note": "Bordado de felpa en relieve, hecho a mano punto por punto.",
+    "details": [
+      {
+        "label": "Confección",
+        "value": "Bordado de felpa en relieve (punch needle) sobre estructura firme."
+      },
+      {
+        "label": "Estructura",
+        "value": "Formato vertical acolchado que protege la pantalla de golpes o rayones."
+      }
+    ],
+    "sort_order": 5,
+    "featured": false,
+    "editorial_selfie_path": "delmar/mini-bolso-porta-celular-tejido-relieve-edicion-mariposa/selfie.png",
+    "editorial_label": "Bolso porta celulares"
+  },
+  {
+    "id": "mini-mochila-artesanal-recamada-hilo-metalico-perlas",
+    "card_name": "Mini mochila de hilo metálico",
+    "title": "Mini mochila de hilo metálico",
+    "name": "Mini Mochila Artesanal Recamada en Hilo Metálico y Perlas",
+    "price": 85000,
+    "sale_price": null,
+    "sale_starts_at": null,
+    "sale_ends_at": null,
+    "is_special_offer": false,
+    "badge": null,
+    "images": [
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/mini-mochila-artesanal-recamada-hilo-metalico-perlas/1.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/mini-mochila-artesanal-recamada-hilo-metalico-perlas/2.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/mini-mochila-artesanal-recamada-hilo-metalico-perlas/3.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/mini-mochila-artesanal-recamada-hilo-metalico-perlas/4.jpeg"
+    ],
+    "photoFiles": [
+      "1.jpeg",
+      "2.jpeg",
+      "3.jpeg",
+      "4.jpeg"
+    ],
+    "views": [
+      "Cordón y borla marfil",
+      "Borla café con recamado dorado",
+      "Borla beige y detalles dorados",
+      "Detalle del hilo metálico"
+    ],
+    "mainView": 1,
+    "status": "disponible",
+    "lead_time_days": null,
+    "category": "Mochilas",
+    "short_desc": "El recamado combina hilo metálico, perlas de fantasía y lentejuelas. La borla cae por un costado de la mochila.",
+    "craft_note": "El recamado se aplica a mano sobre la base tejida.",
+    "details": [
+      {
+        "label": "Confección",
+        "value": "Recamado hecho a mano pieza por pieza sobre estructura sólida."
+      },
+      {
+        "label": "Estilo",
+        "value": "Bolso de mano/coctel de formato compacto con acabados premium."
+      }
+    ],
+    "sort_order": 6,
+    "featured": false,
+    "editorial_selfie_path": null,
+    "editorial_label": null
+  },
+  {
+    "id": "mini-mochila-de-mano-bucket-bag-artesanal",
+    "card_name": "Mini mochila de mano",
+    "title": "Mini mochila de mano",
+    "name": "Mini Mochila de Mano / Bucket Bag Artesanal",
+    "price": 45000,
+    "sale_price": null,
+    "sale_starts_at": null,
+    "sale_ends_at": null,
+    "is_special_offer": false,
+    "badge": null,
+    "images": [
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/mini-mochila-de-mano-bucket-bag-artesanal/1.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/mini-mochila-de-mano-bucket-bag-artesanal/2.jpeg"
+    ],
+    "photoFiles": [
+      "1.jpeg",
+      "2.jpeg"
+    ],
+    "views": [
+      "Figuras geométricas en café y beige",
+      "Tejido de color camel"
+    ],
+    "mainView": 1,
+    "status": "disponible",
+    "lead_time_days": null,
+    "category": "Bolsos",
+    "short_desc": "Dos asas cortas y trenzadas se unen al cuerpo tejido. Dos pompones rematan el cordón en la parte delantera.",
+    "craft_note": "Hay un diseño geométrico y otro en tono camel.",
+    "details": [
+      {
+        "label": "Material",
+        "value": "Hilo tejido a mano de alta resistencia."
+      },
+      {
+        "label": "Estilos disponibles",
+        "value": "Geométrico en beige/café y unicolor camel con acentos blancos."
+      },
+      {
+        "label": "Agarradera",
+        "value": "Doble asa trenzada para mano o antebrazo."
+      },
+      {
+        "label": "Uso",
+        "value": "Bolso de mano compacto para llevar teléfono, billetera y llaves."
+      }
+    ],
+    "sort_order": 7,
+    "featured": false,
+    "editorial_selfie_path": null,
+    "editorial_label": null
+  },
+  {
+    "id": "mini-bolso-tejido-mano-apliques-perlas-herrajes-dorados",
+    "card_name": "Mini bolso de perlas",
+    "title": "Mini bolso de perlas",
+    "name": "Mini Bolso Tejido de Mano con Apliques de Perlas y Herrajes Dorados",
+    "price": 70000,
+    "sale_price": null,
+    "sale_starts_at": null,
+    "sale_ends_at": null,
+    "is_special_offer": false,
+    "badge": null,
+    "images": [
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/mini-bolso-tejido-mano-apliques-perlas-herrajes-dorados/1.jpeg"
+    ],
+    "photoFiles": [
+      "1.jpeg"
+    ],
+    "views": [
+      "Asa de perlas y herrajes dorados"
+    ],
+    "mainView": 1,
+    "status": "disponible",
+    "lead_time_days": null,
+    "category": "Bolsos",
+    "short_desc": "El tejido en tono aperlado forma un bolso pequeño y cilíndrico. En el asa corta se alternan perlas y detalles dorados.",
+    "craft_note": "Tejido firme a mano y asa para llevar en la muñeca.",
+    "details": [
+      {
+        "label": "Confección",
+        "value": "Tejido a mano de gran firmeza en hilo aperlado neutro."
+      },
+      {
+        "label": "Estilo",
+        "value": "Cilíndrico compacto con asa corta tipo joya."
+      }
+    ],
+    "sort_order": 8,
+    "featured": false,
+    "editorial_selfie_path": "delmar/mini-bolso-tejido-mano-apliques-perlas-herrajes-dorados/selfie.png",
+    "editorial_label": "Mini bolso de perlas"
+  },
+  {
+    "id": "bolso-bucket-artesanal-dorado-edicion-especial-cadena-aros",
+    "card_name": "Bolso de aros dorados",
+    "title": "Bolso de aros dorados",
+    "name": "Bolso Bucket Artesanal Dorado – Edición Especial Cadena de Aros",
+    "price": 90000,
+    "sale_price": null,
+    "sale_starts_at": null,
+    "sale_ends_at": null,
+    "is_special_offer": false,
+    "badge": null,
+    "images": [
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/bolso-bucket-artesanal-dorado-edicion-especial-cadena-aros/1.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/bolso-bucket-artesanal-dorado-edicion-especial-cadena-aros/portada-editorial.png",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/bolso-bucket-artesanal-dorado-edicion-especial-cadena-aros/selfie.png"
+    ],
+    "photoFiles": [
+      "1.jpeg",
+      "portada-editorial.png",
+      "selfie.png"
+    ],
+    "views": [
+      "Hilo satinado con correa de aros",
+      "Recreación con IA · Bolso con vestido de lino",
+      "Recreación con IA · Bolso en un look casual"
+    ],
+    "mainView": 2,
+    "status": "disponible",
+    "lead_time_days": null,
+    "category": "Bolsos",
+    "short_desc": "La luz marca cada punto del hilo satinado. La correa larga está formada por una cadena de aros tejidos en el mismo tono dorado.",
+    "craft_note": "Cuerpo compacto tejido a mano.",
+    "details": [
+      {
+        "label": "Confección",
+        "value": "Tejido a mano en hilo satinado de alta resistencia y brillo superior."
+      },
+      {
+        "label": "Diseño",
+        "value": "Correa larga única en forma de aros calados entrelazados."
+      }
+    ],
+    "sort_order": 9,
+    "featured": false,
+    "editorial_selfie_path": null,
+    "editorial_label": null
+  },
+  {
+    "id": "mochila-recamada-lujo-coleccion-gala-mediana",
+    "card_name": "Mochila Gala mediana",
+    "title": "Mochila Gala mediana",
+    "name": "Mochila Recamada de Lujo – Colección Gala Mediana",
+    "price": 130000,
+    "sale_price": null,
+    "sale_starts_at": null,
+    "sale_ends_at": null,
+    "is_special_offer": false,
+    "badge": null,
+    "images": [
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/mochila-recamada-lujo-coleccion-gala-mediana/1.jpeg",
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/mochila-recamada-lujo-coleccion-gala-mediana/2.jpeg"
+    ],
+    "photoFiles": [
+      "1.jpeg",
+      "2.jpeg"
+    ],
+    "views": [
+      "Mochila dorada y borla marfil",
+      "Mochila rosa y borla a tono"
+    ],
+    "mainView": 1,
+    "status": "disponible",
+    "lead_time_days": null,
+    "category": "Mochilas",
+    "short_desc": "El recamado forma pequeños relieves sobre el tejido. La gaza se lleva al hombro y el cordón de ajuste termina en borlas densas.",
+    "craft_note": "Tejida y decorada a mano.",
+    "details": [
+      {
+        "label": "Confección",
+        "value": "Tejida y decorada manualmente pieza por pieza con acabados premium."
+      },
+      {
+        "label": "Portabilidad",
+        "value": "Correa tejida al hombro y cordón de ajuste de seguridad."
+      }
+    ],
+    "sort_order": 10,
+    "featured": false,
+    "editorial_selfie_path": null,
+    "editorial_label": null
+  },
+  {
+    "id": "sombrero-tejido-artesanal-negro-dorado-motivos-geometricos",
+    "card_name": "Sombrero negro y dorado",
+    "title": "Sombrero negro y dorado",
+    "name": "Sombrero Tejido Artesanal \"Negro & Dorado\" con Motivos Geométricos",
+    "price": 80000,
+    "sale_price": null,
+    "sale_starts_at": null,
+    "sale_ends_at": null,
+    "is_special_offer": false,
+    "badge": null,
+    "images": [
+      "https://tjnzwqwystdsyleqrxcx.supabase.co/storage/v1/object/public/productos/delmar/sombrero-tejido-artesanal-negro-dorado-motivos-geometricos/1.jpeg"
+    ],
+    "photoFiles": [
+      "1.jpeg"
+    ],
+    "views": [
+      "Ala negra y guarda dorada"
+    ],
+    "mainView": 1,
+    "status": "disponible",
+    "lead_time_days": null,
+    "category": "Sombreros",
+    "short_desc": "Una guarda de motivos geométricos dorados rodea la copa negra. El ala media es flexible y tiene el mismo tejido de la copa.",
+    "craft_note": "Tejido a mano con franjas de hilo en contraste.",
+    "details": [
+      {
+        "label": "Detalles",
+        "value": "Tejido firme a mano, ala media flexible y franja en contraste geométrica."
+      },
+      {
+        "label": "Ocasión",
+        "value": "Playa, vacaciones, turismo y uso urbano en días soleados."
+      }
+    ],
+    "sort_order": 11,
+    "featured": false,
+    "editorial_selfie_path": null,
+    "editorial_label": null
+  }
+]

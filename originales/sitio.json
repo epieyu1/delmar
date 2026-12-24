@@ -1,0 +1,198 @@
+{
+  "snapshot_id": "5866b9ea-0c31-4a08-80a6-b7fad0b11dae",
+  "version_number": 1,
+  "site_settings": {
+    "id": 1,
+    "faq": [
+      {
+        "answer": "Del Mar nació en Dibulla, La Guajira, Colombia. Aquí reunimos mochilas, bolsos, sombreros y pequeños accesorios hechos a mano por artesanos de la región.",
+        "question": "¿Dónde nace Del Mar Artesanías?"
+      },
+      {
+        "answer": "Abre la ficha, elige la foto de la pieza que te gusta y pulsa «Consultar por WhatsApp». El mensaje incluye su nombre, el precio en pesos colombianos y la vista que elegiste. Puedes editarlo antes de enviarlo.",
+        "question": "¿Cómo hago un pedido?"
+      },
+      {
+        "answer": "Escríbenos al +57 321 836 8605 con el nombre de la pieza y tu ciudad para confirmar las medidas, la disponibilidad, el costo y el tiempo de envío antes de hacer el pedido.",
+        "question": "¿Cómo consulto las medidas y el envío?"
+      }
+    ],
+    "threads": [
+      {
+        "hex": "#1274aa",
+        "name": "Azul",
+        "items": [
+          {
+            "note": "Los pétalos de la flor grande",
+            "product_id": "mini-mochila-artesanal-lujo-bordado-floral-perlas",
+            "view_index": 1
+          },
+          {
+            "note": "El fondo de la mariposa",
+            "product_id": "mini-bolso-porta-celular-tejido-relieve-edicion-mariposa",
+            "view_index": 1
+          },
+          {
+            "note": "La borla del tambor",
+            "product_id": "llavero-souvenir-kasha-wayuu-borla-artesanal",
+            "view_index": 2
+          },
+          {
+            "note": "El corazón bordado",
+            "product_id": "monedero-pouch-pequeno-bordado-con-asa",
+            "view_index": 5
+          }
+        ]
+      },
+      {
+        "hex": "#db5420",
+        "name": "Naranja",
+        "items": [
+          {
+            "note": "El centro de los rombos",
+            "product_id": "mochilon-wayuu-gran-capacidad-kanaas",
+            "view_index": 1
+          },
+          {
+            "note": "Las alas de la mariposa",
+            "product_id": "mini-bolso-porta-celular-tejido-relieve-edicion-mariposa",
+            "view_index": 1
+          },
+          {
+            "note": "La borla del Kasha",
+            "product_id": "llavero-souvenir-kasha-wayuu-borla-artesanal",
+            "view_index": 3
+          },
+          {
+            "note": "Las hojas en relieve",
+            "product_id": "monedero-pouch-pequeno-bordado-con-asa",
+            "view_index": 4
+          }
+        ]
+      },
+      {
+        "hex": "#d75586",
+        "name": "Rosa",
+        "items": [
+          {
+            "note": "El recamado de la mochila",
+            "product_id": "mochila-recamada-lujo-coleccion-gala-mediana",
+            "view_index": 2
+          },
+          {
+            "note": "La flor del reverso",
+            "product_id": "mini-mochila-artesanal-lujo-bordado-floral-perlas",
+            "view_index": 2
+          },
+          {
+            "note": "El fondo del bordado",
+            "product_id": "monedero-pouch-pequeno-bordado-con-asa",
+            "view_index": 1
+          },
+          {
+            "note": "Los hilos de la borla",
+            "product_id": "llavero-souvenir-kasha-wayuu-borla-artesanal",
+            "view_index": 6
+          }
+        ]
+      },
+      {
+        "hex": "#c69216",
+        "name": "Dorado",
+        "items": [
+          {
+            "note": "La guarda que rodea la copa",
+            "product_id": "sombrero-tejido-artesanal-negro-dorado-motivos-geometricos",
+            "view_index": 1
+          },
+          {
+            "note": "La cadena de aros",
+            "product_id": "bolso-bucket-artesanal-dorado-edicion-especial-cadena-aros",
+            "view_index": 1
+          },
+          {
+            "note": "El hilo del recamado",
+            "product_id": "mini-mochila-artesanal-recamada-hilo-metalico-perlas",
+            "view_index": 3
+          },
+          {
+            "note": "Las cuentas sobre el tejido",
+            "product_id": "mochila-recamada-lujo-coleccion-gala-mediana",
+            "view_index": 1
+          }
+        ]
+      },
+      {
+        "hex": "#efe1bd",
+        "name": "Marfil",
+        "items": [
+          {
+            "note": "La trenza de las asas",
+            "product_id": "mini-mochila-de-mano-bucket-bag-artesanal",
+            "view_index": 1
+          },
+          {
+            "note": "El cordón y sus borlas",
+            "product_id": "mini-mochila-artesanal-lujo-bordado-floral-perlas",
+            "view_index": 1
+          },
+          {
+            "note": "Los aros de la cargadera",
+            "product_id": "mini-bucket-bag-artesanal-verde-oliva-beige",
+            "view_index": 1
+          },
+          {
+            "note": "Los triángulos del cuerpo",
+            "product_id": "mochilon-wayuu-gran-capacidad-kanaas",
+            "view_index": 3
+          }
+        ]
+      }
+    ],
+    "hero_slides": [
+      {
+        "pic": "kanaas",
+        "product_id": "mochilon-wayuu-gran-capacidad-kanaas"
+      },
+      {
+        "pic": "floral",
+        "product_id": "mini-mochila-artesanal-lujo-bordado-floral-perlas"
+      },
+      {
+        "pic": "sombrero",
+        "product_id": "sombrero-tejido-artesanal-negro-dorado-motivos-geometricos"
+      },
+      {
+        "pic": "oliva",
+        "product_id": "mini-bucket-bag-artesanal-verde-oliva-beige"
+      },
+      {
+        "pic": "mano",
+        "product_id": "mini-mochila-de-mano-bucket-bag-artesanal"
+      }
+    ],
+    "whatsapp_phone": "573218368605",
+    "last_published_at": "2026-12-23T23:33:42.141+00:00",
+    "whatsapp_default_greeting": "Hola, Del Mar Artesanías. Me gustaría conocer más sobre sus piezas de Dibulla.",
+    "last_published_snapshot_id": "5866b9ea-0c31-4a08-80a6-b7fad0b11dae"
+  },
+  "promotions": [],
+  "editorial_slides": [
+    {
+      "label": "Bolso porta celulares",
+      "product_id": "mini-bolso-porta-celular-tejido-relieve-edicion-mariposa"
+    },
+    {
+      "label": "Mini bolso de perlas",
+      "product_id": "mini-bolso-tejido-mano-apliques-perlas-herrajes-dorados"
+    },
+    {
+      "label": "Bolso verde oliva",
+      "product_id": "mini-bucket-bag-artesanal-verde-oliva-beige"
+    },
+    {
+      "label": "Mini mochila floral",
+      "product_id": "mini-mochila-artesanal-lujo-bordado-floral-perlas"
+    }
+  ]
+}

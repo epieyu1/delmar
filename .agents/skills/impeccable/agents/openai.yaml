@@ -1,0 +1,4 @@
+interface:
+  display_name: "Impeccable"
+  short_description: "Diseño, crítica visual y refinamiento de interfaz"
+  default_prompt: "Usa $impeccable para evaluar esta interfaz y conservar su identidad aprobada."
