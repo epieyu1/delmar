@@ -20,6 +20,7 @@ const b = await p.launch({
     process.env.CHROME_PATH ||
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   headless: true,
+  args: process.env.CI ? ["--no-sandbox", "--disable-setuid-sandbox"] : [],
 });
 const errors = [],
   tests = [],
