@@ -12,6 +12,13 @@ import {
 } from "../src/ui.mjs";
 import { domain, products, phone, money, faq, effectivePrice } from "../src/catalogo.mjs";
 import origin from "./origen.mjs";
+fs.mkdirSync("dist", { recursive: true });
+for (const entry of fs.readdirSync("dist")) {
+  if (entry !== "img" && entry !== "video") {
+    fs.rmSync("dist/" + entry, { recursive: true, force: true });
+  }
+}
+const prodHost = new URL(domain).hostname;
 const write = (path, content) => {
   const target = "dist" + path;
   fs.mkdirSync(target.slice(0, target.lastIndexOf("/")), { recursive: true });
@@ -100,7 +107,7 @@ ${index ? `<link rel="canonical" href="${canonical}">` : '<meta name="robots" co
 <noscript><style>.js,.stage .control{display:none!important}</style></noscript>
 <script type="application/ld+json">${JSON.stringify(data).replaceAll("<", "\\u003c")}</script>
 <script type="application/json" id="items">${JSON.stringify(all).replaceAll("<", "\\u003c")}</script>
-<script type="application/json" id="analytics-cfg">${JSON.stringify({ url: origin.url, apikey: origin.apikey }).replaceAll("<", "\\u003c")}</script>
+<script type="application/json" id="analytics-cfg">${JSON.stringify({ url: origin.url, apikey: origin.apikey, host: prodHost }).replaceAll("<", "\\u003c")}</script>
 <script src="/site.js" defer></script></head>
 <body id="inicio" class="${path === "/" ? "portada" : "interior"}">${header(path)}<main id="principal">${body}</main>${footer(path)}</body></html>`;
   hash.update(markup);

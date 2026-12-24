@@ -11,7 +11,8 @@ const analyticsCfg = (() => {
 function trackIntent(productId, eventType, variantIndex = null) {
   if (
     !analyticsCfg ||
-    ["localhost", "127.0.0.1"].includes(location.hostname) ||
+    !analyticsCfg.host ||
+    location.hostname !== analyticsCfg.host ||
     !productId
   )
     return;
@@ -505,22 +506,6 @@ if (hero) {
       move(+link.dataset.pos, true);
     }
   });
-}
-function choose(key, containers) {
-  const switches = $$("[data-" + key + "]");
-  for (const button of switches)
-    button.onclick = () => {
-      const select = button.dataset[key];
-      history.replaceState({ ...history.state, [key]: select }, "");
-      switches.forEach((el) =>
-        el.setAttribute("aria-pressed", el.dataset[key] === select),
-      );
-      for (const list of containers)
-        $$(list + " > div").forEach((el, i) => (el.hidden = i !== +select));
-    };
-  const saved = history.state?.[key];
-  if (saved != null)
-    switches.find((btn) => btn.dataset[key] === saved)?.click();
 }
 const editorialRoot = $(".band-editorial");
 if (editorialRoot) {

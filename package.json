@@ -3,14 +3,18 @@
   "type": "module",
   "private": true,
   "engines": {
-    "node": ">=22"
+    "node": "24.x"
   },
   "scripts": {
-    "lint:syntax": "node --check src/site.js && node --check src/catalogo.mjs && node --check src/portada.mjs && node --check src/ui.mjs && node --check herramientas/origen.mjs && node --check herramientas/sincronizar.mjs && node --check herramientas/fotos.mjs && node --check herramientas/video.mjs && node --check herramientas/build.mjs && node --check herramientas/contrastar.mjs && node --check herramientas/serve.mjs && node --check pruebas/gauntlet.mjs && node --check pruebas/motores.mjs && node --check pruebas/lighthouse.mjs && node --check pruebas/entrega.mjs",
+    "lint:syntax": "node --check src/site.js && node --check src/catalogo.mjs && node --check src/portada.mjs && node --check src/ui.mjs && node --check herramientas/origen.mjs && node --check herramientas/sincronizar.mjs && node --check herramientas/fotos.mjs && node --check herramientas/video.mjs && node --check herramientas/build.mjs && node --check herramientas/contrastar.mjs && node --check herramientas/serve.mjs && node --check pruebas/gauntlet.mjs && node --check pruebas/motores.mjs && node --check pruebas/lighthouse.mjs && node --check pruebas/entrega.mjs && node --check pruebas/visual.mjs && node --check pruebas/post-deploy.mjs",
+    "lint:static": "oxlint -c .oxlintrc.json src herramientas pruebas",
+    "lint": "npm run lint:syntax && npm run lint:static",
+    "format:check": "prettier --check package.json vercel.json .oxlintrc.json .github/workflows/*.yml .github/dependabot.yml",
     "build": "node herramientas/fotos.mjs && node herramientas/build.mjs",
     "build:sync": "node herramientas/sincronizar.mjs",
     "preview": "node herramientas/serve.mjs",
     "dev": "npm run build && npm run preview",
+    "verify:prod": "node pruebas/post-deploy.mjs",
     "gauntlet": "node pruebas/entrega.mjs",
     "lighthouse": "node pruebas/lighthouse.mjs",
     "contrastar": "node herramientas/contrastar.mjs",
@@ -19,15 +23,11 @@
     "gauntlet:veredicto": "node pruebas/entrega.mjs --veredicto"
   },
   "devDependencies": {
-    "@fontsource-variable/bricolage-grotesque": "^5.3.2",
-    "@fontsource-variable/figtree": "^5.3.1",
-    "@fontsource-variable/fraunces": "^5.3.2",
     "@fontsource-variable/inter": "^5.3.2",
-    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
-    "@fontsource/damion": "^5.3.1",
     "axe-core": "^4.14.1",
-    "html-validate": "^11.29.0",
-    "lighthouse": "^13.9.0",
+    "html-validate": "^11.30.0",
+    "lighthouse": "^13.9.1",
+    "oxlint": "^1.99.0",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "puppeteer-core": "^26.3.0",
@@ -35,5 +35,8 @@
   },
   "dependencies": {
     "ffmpeg-static": "^5.3.0"
+  },
+  "allowScripts": {
+    "ffmpeg-static@5.3.0": true
   }
 }

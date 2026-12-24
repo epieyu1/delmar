@@ -1,5 +1,23 @@
 # Auditoría Gauntlet de Del Mar Artesanías
 
+## 24 de diciembre de 2026 · Endurecimiento CI/CD, reproducibilidad determinista y aislamiento Syncro · APROBADO
+
+**Compilación 2b2cd9825c4d (snapshot Syncro v1 `5866b9ea-0c31-4a08-80a6-b7fad0b11dae`).** Se auditó y endureció el pipeline CI/CD sobre la arquitectura estática vigente (tipografía oficial autoalojada **Inter**, generación desde snapshot inmutable de Supabase `tjnzwqwystdsyleqrxcx` y panel administrativo separado `delmar-admin`), preservando al 100 % el diseño visual, las 12 referencias y la experiencia de compra aprobada.
+
+- **Reproducibilidad byte a byte (`P02`, `P03`, `9.1`, `9.2`):** Alineación a Node.js `24.x` LTS (`.nvmrc` + `engines`), autorización fijada exclusivamente para `ffmpeg-static@5.3.0` (`allowScripts`), codificación determinista `-threads 1` + flags `bitexact` sobre el binario estático `ffmpeg-static` y poda automática de residuos en `dist/`, comprobando `0` diferencias `SHA-256` en los 266 archivos generados entre compilaciones limpias y compilaciones con caché.
+- **Calidad estática, rendimiento en CI, aislamiento y verificación post-despliegue (`P05`–`P10`, `9.3`, `9.6`):** Integración de análisis estático `oxlint` (`0` errores y `0` advertencias tras limpiar dos declaraciones sin uso), incorporación obligatoria de Lighthouse (6 vistas mobile/desktop) en `.github/workflows/ci.yml`, restricción de telemetría `record_intent_event` únicamente al host canónico `delmar-eta.vercel.app`, ajuste de `Cache-Control` (`max-age=3600, s-maxage=31536000, stale-while-revalidate=86400`) en `/img/*` y `/video/*`, smoke test automático `.github/workflows/post-deploy.yml` (`npm run verify:prod`, 19 comprobaciones de solo lectura) y manual operativo [operacion-cicd-rollback.md](docs/operacion-cicd-rollback.md).
+
+[Portada escritorio](evidencia/auditoria-cicd-ronda1/1440-inicio.jpg) · [Portada móvil](evidencia/auditoria-cicd-ronda1/390-inicio.jpg) · [Colección](evidencia/auditoria-cicd-ronda1/1440-catalogo.jpg) · [Bolsa](evidencia/auditoria-cicd-ronda1/390-bolsa.jpg) · [Veredicto](evidencia/auditoria-cicd-ronda1/veredicto.json)
+
+- Chrome aprobó **571/571** controles con `0` incidencias, **112/112** configuraciones responsive (320–2560 px y texto al 200 %), **13/13** estados auditados con `axe-core` (`0` infracciones) y **60/60** contrastes de portada. [Resultados](evidencia/auditoria-cicd-ronda1/resultados.json).
+- WebKit `27.2` y Firefox `162.0.1` completaron **18/18** inspecciones y los 3 formatos de video por motor sin errores. [Motores](evidencia/auditoria-cicd-ronda1/motores.json).
+- Lighthouse obtuvo rendimiento **98–100** y **100/100/100** en accesibilidad, buenas prácticas y SEO en las 6 vistas (LCP máx. `2,188 s`, CLS `0`, TBT máx. `103 ms`). [Lighthouse](evidencia/auditoria-cicd-ronda1/lighthouse/resumen.json).
+- El dictamen visual independiente obtuvo **29/30** (`0` hallazgos `P0–P2`, un único detalle estético `P3` por la proporción apaisada de la tarjeta del sombrero en la cuadrícula de colección). [Dictamen](evidencia/auditoria-cicd-ronda1/visual.json).
+
+*Nota sobre registros históricos:* Las rondas documentadas a continuación pertenecen al historial evolutivo previo del proyecto (incluyendo etapas anteriores a la adopción definitiva de Inter y de la sincronización estática con Syncro) y se conservan íntegramente como trazabilidad documental.
+
+---
+
 ## 21 de diciembre de 2026 · Movimiento del hero · APROBADO
 
 **Compilación c00bf570fe46.** Se incorporó profundidad en el paisaje al mover el cursor, desplazarse por la página y arrastrar las piezas del carrusel. La pieza central responde al cursor y el paisaje realiza una entrada breve. El contenido y la altura móvil conservan su composición. El modo de movimiento reducido desactiva la profundidad y la entrada. El nuevo fondo se incorporará cuando el propietario proporcione la imagen.

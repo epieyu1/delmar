@@ -26,35 +26,40 @@ jobs:
 
     steps:
       - name: Clonar repositorio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
-      - name: Configurar Node.js 24
-        uses: actions/setup-node@v4
+      - name: Configurar Node.js 24 LTS desde .nvmrc
+        uses: actions/setup-node@v7
         with:
-          node-version: "24"
+          node-version-file: ".nvmrc"
           cache: "npm"
-
-      - name: Restaurar caché de activos multimedia procesados
-        uses: actions/cache@v4
-        with:
-          path: |
-            dist/img
-            dist/video
-          key: delmar-media-${{ runner.os }}-${{ hashFiles('originales/**', 'herramientas/fotos.mjs', 'herramientas/video.mjs') }}
 
       - name: Instalar dependencias de forma determinista
         run: npm ci
 
-      - name: Validar sintaxis de módulos y scripts
-        run: npm run lint:syntax
+      - name: Validar sintaxis, análisis estático (oxlint) y formato de configuración
+        run: npm run lint && npm run format:check
 
-      - name: Sincronizar snapshot publicado y compilar tienda estática
-        run: npm run build:sync && npm run build
+      - name: Sincronizar snapshot activo publicado en Syncro
+        run: npm run build:sync
 
-      - name: Contrastar integridad SHA-256 contra snapshot de Supabase
+      - name: Restaurar caché de activos multimedia derivada del snapshot sincronizado
+        uses: actions/cache@v6
+        with:
+          path: |
+            dist/img
+            dist/video
+          key: delmar-media-${{ runner.os }}-${{ hashFiles('originales/**', 'herramientas/fotos.mjs', 'herramientas/video.mjs', 'package-lock.json') }}
+          restore-keys: |
+            delmar-media-${{ runner.os }}-
+
+      - name: Compilar tienda estática de forma determinista
+        run: npm run build
+
+      - name: Contrastar integridad SHA-256 contra snapshot activo de Supabase
         run: npm run contrastar
 
-      - name: Verificar Google Chrome estable para suite Gauntlet
+      - name: Verificar Google Chrome estable para suite Gauntlet y Lighthouse
         id: chrome
         run: |
           if [ -x /usr/bin/google-chrome ]; then
@@ -69,15 +74,20 @@ jobs:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
         run: node pruebas/gauntlet.mjs evidencia/ci
 
+      - name: Ejecutar auditoría Lighthouse (6 vistas mobile/desktop y Core Web Vitals)
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: node pruebas/lighthouse.mjs evidencia/ci/lighthouse
+
       - name: Instalar motores WebKit y Firefox (Playwright)
         run: PLAYWRIGHT_BROWSERS_PATH=0 npx playwright install --with-deps webkit firefox
 
       - name: Ejecutar validación multi-motor (Safari WebKit + Firefox)
         run: npm run motores -- evidencia/ci
 
-      - name: Publicar artefactos de evidencia CI
+      - name: Publicar artefactos de evidencia CI (Gauntlet + Lighthouse + Motores)
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: evidencia-gauntlet-ci-${{ github.sha }}
           path: evidencia/ci/

@@ -158,7 +158,7 @@ function verdict(directory) {
   const screenshot = (file) =>
     typeof file === "string" &&
     path.basename(file) === file &&
-    /\.jpg$/.test(file) &&
+    file.endsWith(".jpg") &&
     fs.existsSync(path.join(directory, file)) &&
     fs.statSync(path.join(directory, file)).size > 0;
   if (visual) {
