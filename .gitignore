@@ -1,38 +1,13 @@
-# Logs
-logs
-*.log
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-pnpm-debug.log*
-lerna-debug.log*
-
-node_modules
-dist
-dist-ssr
-*.local
-
-# Editor directories and files
-.vscode/*
-!.vscode/extensions.json
-.idea
-.DS_Store
-*.suo
-*.ntvs*
-*.njsproj
-*.sln
-*.sw?
-
-# Claves locales: nunca al repositorio
-.env.local
-.env*.local
-
-# Artefactos locales: no van al repositorio
-.npm-cache/
+node_modules/
+.cache/
+.vercel/
 dist/
-verificacion-*/
-browser-results/
-.tmp-*/
-revision-rediseno/respaldo*/
-revision-rediseno/obsoletos/
-revision-rediseno/backup-*/
+.DS_Store
+evidencia/
+docs/historial/
+publicaciones/
+.agents/skills/gauntlet-admin-delmar/
+Del-Mar-Artesanias.zip
+.env
+.env.*
+!.env.example

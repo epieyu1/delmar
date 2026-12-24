@@ -1,0 +1,4 @@
+interface:
+  display_name: "Gauntlet Del Mar"
+  short_description: "Auditoría visual y técnica con umbrales obligatorios"
+  default_prompt: "Usa $gauntlet-delmar para evaluar el sitio con las pruebas y el dictamen independiente."
