@@ -27,7 +27,7 @@
     "@fontsource/damion": "^5.3.1",
     "axe-core": "^4.14.1",
     "html-validate": "^11.29.0",
-    "lighthouse": "^13.9.0",
+    "lighthouse": "^13.9.1",
     "playwright": "^1.66.1",
     "prettier": "^3.10.3",
     "puppeteer-core": "^26.3.0",
