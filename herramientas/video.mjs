@@ -43,8 +43,8 @@ export async function prepareHeroVideo() {
         `[0:v]fps=30,crop=${crop},scale=${size}:flags=lanczos,` +
         "eq=brightness=0.01:contrast=1.02:saturation=1.04," +
         "unsharp=5:5:0.25:5:5:0,setsar=1,split=2[main][head];" +
-        "[main]trim=start=0.8:end=17,setpts=PTS-STARTPTS[tail];" +
-        "[head]trim=start=0:end=0.8,setpts=PTS-STARTPTS[begin];" +
+        "[main]trim=start=0.8:end=17,setpts=PTS-STARTPTS,fps=30[tail];" +
+        "[head]trim=start=0:end=0.8,setpts=PTS-STARTPTS,fps=30[begin];" +
         "[tail][begin]xfade=transition=fade:duration=0.8:offset=15.4,format=yuv420p[out];" +
         "[1:a]afade=t=in:st=0:d=0.5,afade=t=out:st=15.7:d=0.5[aout]";
       const temporary = video.replace(/\.mp4$/, ".tmp.mp4");
