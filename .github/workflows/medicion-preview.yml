@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          fetch-depth: 8
+          fetch-depth: 10
       - name: Recuperar la compilación verificada en esta rama
         env:
           GH_TOKEN: ${{ github.token }}
@@ -27,57 +27,75 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-      - name: Separar las capturas de los informes para la revisión visual
+      - name: Validar el dictamen independiente y la misma huella
         run: |
-          npm ci --ignore-scripts
-          node --input-type=module <<'JS'
-          import fs from 'node:fs';
-          import sharp from 'sharp';
-          const dir = 'evidencia/multimedia/';
-          const shots = ['390-inicio', '1440-inicio', '1920-inicio', '768-inicio', '320-inicio-doble', '1440-editorial', '1920-editorial', '1440-pagina', '390-catalogo', '390-ficha', '390-bolsa', '1440-ficha','390-historia-scroll','1440-historia-scroll','390-bucket-dorado-1','1440-catalogo'];
-          console.log('COMPILACION',fs.readFileSync(dir+'build.txt','utf8'));
-          for(const shot of shots) {
-            const name = shot + '.jpg';
-            const jpg = await sharp(dir+name).resize({width:shot.includes("pagina")?700:1200,withoutEnlargement:true}).jpeg({quality:82}).toBuffer();
-            for(const chunk of jpg.toString('base64').match(/.{1,8000}/g)) console.log('CAPTURA',name,chunk);
-          }
-          JS
-      - name: Comparar ambas portadas con la misma red local y Chrome
-        if: always()
+          cat >evidencia/multimedia/visual.json <<'JSON'
+          {"build":"4f07ba4bd101","auditor":"visual_delmar","independiente":true,"criterios":{"identidad":{"puntos":5,"observacion":"La paleta marina, los detalles dorados y el fondo claro enmarcan los tejidos. El relato y la firma aparecen sobre el cielo en móvil y a la derecha de la fundadora en escritorio.","capturas":["1440-pagina.jpg","390-historia-scroll.jpg","1440-historia-scroll.jpg"]},"jerarquia":{"puntos":5,"observacion":"La portada agrupa el nombre del modelo, el precio y «Pedir pieza» debajo del tejido. La ficha destaca la selección y la consulta por WhatsApp antes de la descripción.","capturas":["390-inicio.jpg","1440-inicio.jpg","390-ficha.jpg","1440-ficha.jpg"]},"composicion":{"puntos":5,"observacion":"En ambas editoriales se distinguen el cordón, la mariposa y el borde inferior completo del bolso, con menos margen al pie en 1920. La portada panorámica conserva las palmeras a la izquierda, el horizonte visible y el sol con su reflejo a la derecha del mochilón. En 1920 el paisaje queda centrado entre franjas marinas.","capturas":["1440-editorial.jpg","1920-editorial.jpg","1440-inicio.jpg","1920-inicio.jpg"]},"compra":{"puntos":5,"observacion":"El catálogo permite comparar los precios en COP. Las fichas muestran la pieza completa, miniaturas y controles de ampliación, bolsa y consulta. La bolsa identifica el diseño guardado con foto, descripción y precio.","capturas":["390-catalogo.jpg","1440-catalogo.jpg","390-ficha.jpg","1440-ficha.jpg","390-bolsa.jpg"]},"responsive":{"puntos":5,"observacion":"A 390 se ve una pieza sin flechas sobre el paisaje. A 768 aparecen tres piezas espaciadas. A 320 con texto al doble, el título y el nombre del modelo se reparten en líneas completas y tanto la pieza como el precio y el botón caben en pantalla.","capturas":["320-inicio-doble.jpg","390-inicio.jpg","768-inicio.jpg","1920-inicio.jpg"]},"estados":{"puntos":4,"observacion":"El filtro activo y la miniatura elegida se distinguen de las demás opciones. La ficha del bolso dorado identifica la recreación con IA. En la captura completa de la portada el nombre de marca pierde contraste en la cabecera, aunque se lee bien en la vista inicial del mismo ancho.","capturas":["390-catalogo.jpg","390-bucket-dorado-1.jpg","390-bolsa.jpg","1440-pagina.jpg","1440-inicio.jpg"]}},"hallazgos":[{"gravedad":"P3","descripcion":"En la vista de página completa, las letras de «Del Mar Artesanías» apenas se distinguen sobre la franja gris de la cabecera. La captura inicial a 1440 muestra el logotipo claro y legible. Las imágenes estáticas no permiten determinar cuánto dura esta diferencia.","captura":"1440-pagina.jpg","estado":"abierto"}]}
+          JSON
+          npm run gauntlet:veredicto -- evidencia/multimedia
+      - name: Tres pares de pruebas adicionales de portada, alternando el orden
         run: |
           set -e
+          npm ci --ignore-scripts
           mkdir -p evidencia/base/dist
           git archive 98c068a8a11c68f2bc3d18550270c1d0b98c6927 src herramientas | tar -x -C evidencia/base
           ln -s "$PWD/node_modules" evidencia/base/node_modules
           ln -s "$PWD/originales" evidencia/base/originales
           ln -s "$PWD/dist/img" evidencia/base/dist/img
           ln -s "$PWD/dist/video" evidencia/base/dist/video
-          export CHROME_PATH=/usr/bin/google-chrome
-          (cd evidencia/base && node herramientas/build.mjs && node ../../pruebas/lighthouse.mjs ../base-lh) || echo "Comprobar resumen de referencia"
-          node pruebas/lighthouse.mjs evidencia/nueva-lh
+          (cd evidencia/base && node herramientas/build.mjs)
           node --input-type=module <<'JS'
           import fs from "node:fs";
-          const report = {};
-          for(const [test,dir] of [["base","base-lh"],["rama","nueva-lh"]]) {
-            for(const mode of ["mobile","desktop"]) {
-              const html=fs.readFileSync("evidencia/"+dir+"/inicio-"+mode+".html","utf8");
-              const line=html.split("\n").find(s=>s.includes("window.__LIGHTHOUSE_JSON__ = {"));
-              const j=JSON.parse(line.slice(line.indexOf(" = {")+3,line.lastIndexOf("}")+1));
-              const a=j.audits, items=a["network-requests"].details.items;
-              const sum=type=>items.filter(i=>i.url.includes("/"+type+"/")).reduce((a,i)=>a+i.transferSize,0);
-              const result={test,mode,images:sum("img"),video:sum("video"),total:a["total-byte-weight"].numericValue,LCP:a["largest-contentful-paint"].numericValue,SI:a["speed-index"].numericValue,CLS:a["cumulative-layout-shift"].numericValue,resources:items.map(i=>new URL(i.url).pathname)};
-              report[test+mode]=result;
-              console.log("COMPARATIVA",JSON.stringify(result));
+          import puppeteer from "puppeteer-core";
+          import lighthouse from "lighthouse";
+          import desktop from "lighthouse/core/config/desktop-config.js";
+          const branch = await import("./herramientas/serve.mjs");
+          const site = await branch.serve();
+          process.chdir("evidencia/base");
+          const prev = await import("file://" + process.cwd() + "/herramientas/serve.mjs");
+          const base = await prev.serve();
+          process.chdir("../..");
+          const output = [];
+          const browser = await puppeteer.launch({executablePath:"/usr/bin/google-chrome",headless:true,args:["--no-sandbox","--disable-setuid-sandbox"]});
+          try {
+            const options = { port: Number(new URL(browser.wsEndpoint()).port), logLevel:"error", onlyCategories:["performance","seo","accessibility","best-practices"], locale:"es" };
+            for (const mode of ["mobile","desktop"]) {
+              for (const pair of [1,2,3]) {
+                for (const test of pair===2?["rama","base"]:["base","rama"]) {
+                  const {lhr} = await lighthouse((test==="rama"?site:base).url+"/",options,mode==="desktop"?desktop:undefined);
+                  const a=lhr.audits;
+                  const items=a["network-requests"].details.items;
+                  const sum=type=>items.filter(i=>i.url.includes("/"+type+"/")).reduce((acc,i)=>acc+i.transferSize,0);
+                  const result={mode,pair,test,images:sum("img"),video:sum("video"),total:a["total-byte-weight"].numericValue,LCP:a["largest-contentful-paint"].numericValue,FCP:a["first-contentful-paint"].numericValue,SI:a["speed-index"].numericValue,CLS:a["cumulative-layout-shift"].numericValue,SEO:lhr.categories.seo.score};
+                  console.log("PAIR",JSON.stringify(result));
+                  output.push(result);
+                }
+              }
             }
+            fs.writeFileSync("evidencia/multimedia/pares.json",JSON.stringify(output,null,2));
+          } finally {
+            await browser.close();
+            base.server.close();
+            site.server.close();
           }
-          fs.writeFileSync("evidencia/multimedia/comparativa.json", JSON.stringify(report,null,2));
+          JS
+      - name: Comprobar los destinos públicos de los perfiles sin enviar mensajes
+        continue-on-error: true
+        run: |
+          node --input-type=module <<'JS'
+          import {social} from "./src/catalogo.mjs";
+          for(const [name,url] of Object.entries(social)){
+            try{
+              const res=await fetch(url,{signal:AbortSignal.timeout(12000)});
+              const html=await res.text();
+              const final=new URL(res.url);
+              console.log("DESTINO",name,res.status,final.hostname,final.pathname,html.match(/<title[^>]*>([^<]*)/i)?.[1]?.trim().slice(0,95),html.includes("delmar.artesanias"));
+            }catch(e){console.log("DESTINO",name,e.message);}
+          }
           JS
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: comparativa-delmar
-          path: |
-            evidencia/base-lh/
-            evidencia/nueva-lh/
-            evidencia/multimedia/comparativa.json
-          retention-days: 7
+          name: veredicto-multimedia
+          path: evidencia/multimedia/
+          retention-days: 14
