@@ -1,0 +1,45 @@
+name: Medición de la vista previa Del Mar
+on:
+  push:
+    branches: [perf/carga-multimedia-20261228]
+    paths-ignore: [AUDITORIA.md]
+permissions:
+  contents: read
+jobs:
+  medir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      CHROME_PATH: /usr/bin/google-chrome
+      PLAYWRIGHT_BROWSERS_PATH: "0"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run contrastar
+      - run: npx playwright install --with-deps webkit firefox
+      - name: Ronda técnica y capturas
+        run: |
+          status=0
+          npm run gauntlet -- evidencia/multimedia || status=$?
+          if [ "$status" != 2 ]; then exit "$status"; fi
+          echo "Pendiente de dictamen visual independiente"
+      - name: Medición de red y carruseles
+        if: always()
+        run: npm run test:carga -- evidencia/multimedia
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: delmar-multimedia
+          path: |
+            evidencia/multimedia/
+            evidencia/catalogo.json
+            dist/
+            herramientas/medidas.json
+          retention-days: 7
