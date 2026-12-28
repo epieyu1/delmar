@@ -57,7 +57,7 @@ async function prepare(file, name, widths, crop, quality = 84, webp = {}) {
 for (const { pic } of slides) {
   const costaPath = "originales/costa/" + pic + ".png";
   if (existsSync(costaPath)) {
-    await prepare(costaPath, "pieza-" + pic, [240, 400, 660, 900, 1402], null, 83);
+    await prepare(costaPath, "pieza-" + pic, [240, 400, 520, 660, 800, 900, 1402], null, 83);
   }
 }
 
@@ -84,7 +84,7 @@ for (const p of products) {
     await prepare(
       "originales/" + p.id + "/" + file,
       p.id + "-" + (i + 1),
-      [176, 410, 720, 960, 1600],
+      i === 0 ? [176, 240, 410, 720, 960, 1600] : [176, 410, 720, 960, 1600],
     );
   }
   const selfie = "originales/" + p.id + "/selfie.png";

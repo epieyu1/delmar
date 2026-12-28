@@ -12,6 +12,7 @@ import {
 } from "../src/ui.mjs";
 import { domain, products, phone, money, faq, effectivePrice } from "../src/catalogo.mjs";
 import origin from "./origen.mjs";
+import { asset } from "./activos.mjs";
 fs.mkdirSync("dist", { recursive: true });
 for (const entry of fs.readdirSync("dist")) {
   if (entry !== "img" && entry !== "video") {
@@ -70,6 +71,7 @@ const all = products.map((p) => {
     id: p.id,
     desc: p.desc,
     views: p.views,
+    thumbnails: p.views.map((_, i) => asset(`/img/${p.id}-${i + 1}-176.webp`)),
     galleryOrder: p.galleryOrder,
     path: p.path,
     name: p.name,
@@ -103,12 +105,12 @@ ${index ? `<link rel="canonical" href="${canonical}">` : '<meta name="robots" co
 <meta property="og:url" content="${canonical}"><meta property="og:description" content="${escape(desc)}">
 <meta property="og:image" content="${image}"><meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="/inter.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/site.css">
+<link rel="stylesheet" href="${asset("/site.css")}">
 <noscript><style>.js,.stage .control{display:none!important}</style></noscript>
 <script type="application/ld+json">${JSON.stringify(data).replaceAll("<", "\\u003c")}</script>
 <script type="application/json" id="items">${JSON.stringify(all).replaceAll("<", "\\u003c")}</script>
 <script type="application/json" id="analytics-cfg">${JSON.stringify({ url: origin.url, apikey: origin.apikey, host: prodHost }).replaceAll("<", "\\u003c")}</script>
-<script src="/site.js" defer></script></head>
+<script src="${asset("/site.js")}" defer></script></head>
 <body id="inicio" class="${path === "/" ? "portada" : "interior"}">${header(path)}<main id="principal">${body}</main>${footer(path)}</body></html>`;
   hash.update(markup);
   write(path === "/404.html" ? path : path + "index.html", markup);
@@ -234,7 +236,7 @@ write(
 );
 write(
   "/llms.txt",
-  `# ${brand}\n\n> Artesanías Wayúu de Dibulla, La Guajira, Colombia. Pedidos por WhatsApp al +${phone}. Medidas, existencias y envíos se confirman con la tienda.\n\n- [Nuestra historia](${domain}/#historia)\n- [El oficio](${domain}/#oficio)\n- [Colección](${domain}/catalogo/)\n${products.map((p) => "- [" + p.title + "](" + domain + p.path + ")").join("\n")}\n`,
+  `# ${brand}\n\n> Artesanías Wayúu de Dibulla, La Guajira, Colombia. Pedidos por WhatsApp al +${phone}. Medidas, existencias y envíos se confirman con la tienda.\n\n- [Nuestra historia](${domain}/#historia)\n- [Colección](${domain}/catalogo/)\n${products.map((p) => "- [" + p.title + "](" + domain + p.path + ")").join("\n")}\n`,
 );
 for (const directory of ["dist/img", "dist/video"])
   for (const path of fs.readdirSync(directory).sort())

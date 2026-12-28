@@ -1,5 +1,6 @@
 import { cover } from "./portada.mjs";
-import { money, products, general, chat, domain, effectivePrice } from "./catalogo.mjs";
+import { asset } from "../herramientas/activos.mjs";
+import { money, products, general, social, chat, domain, effectivePrice } from "./catalogo.mjs";
 import sizes from "../herramientas/medidas.json" with { type: "json" };
 export const escape = (s) =>
   String(s)
@@ -62,7 +63,7 @@ const save = (p, selectedView = false) =>
     `data-save="${p.id}" aria-pressed="false"${selectedView ? ` data-view="${p.galleryOrder[0]}"` : ""}`,
     "save js",
   );
-const src = (key, w) => `/img/${key}-${w}.webp`;
+const src = (key, w) => asset(`/img/${key}-${w}.webp`);
 export const maxSrc = (key) => src(key, sizes[key].sizes.at(-1));
 const srcset = (key) =>
   sizes[key].sizes.map((w) => src(key, w) + " " + w + "w").join(", ");
@@ -101,8 +102,8 @@ export function footer(page) {
   <p class="footer-heading">Síguenos</p>
   <div class="footer-social" role="group" aria-label="Redes sociales y contacto de Del Mar">
    <a class="social-link social-whatsapp" href="${general}" data-social="whatsapp" aria-label="WhatsApp de Del Mar Artesanías" title="WhatsApp">${icon("whatsapp")}</a>
-   <a class="social-link social-facebook" href="#contacto" data-social="facebook" aria-label="Facebook de Del Mar Artesanías" title="Facebook">${icon("facebook")}</a>
-   <a class="social-link social-instagram" href="#contacto" data-social="instagram" aria-label="Instagram de Del Mar Artesanías" title="Instagram">${icon("instagram")}</a>
+   <a class="social-link social-facebook" href="${escape(social.facebook)}" data-social="facebook" aria-label="Facebook de Del Mar Artesanías" title="Facebook">${icon("facebook")}</a>
+   <a class="social-link social-instagram" href="${escape(social.instagram)}" data-social="instagram" aria-label="Instagram de Del Mar Artesanías" title="Instagram">${icon("instagram")}</a>
   </div>
  </div>
  <div class="footer-address">
@@ -194,7 +195,7 @@ export function piece(p) {
 <div class="gallery"><div class="stage">
 ${gallery.map(({ n, view }, i) => `<a href="${maxSrc(p.id + "-" + n)}" class="photo" ${i ? "hidden" : ""} aria-label="Ampliar foto ${i + 1}, ${escape(view)}">${img(p.id + "-" + n, view, "(max-width:760px) 92vw, 48vw", !i)}<span>${icon("zoom")}</span></a>`).join("")}
 ${p.views.length > 1 ? arrows("Foto") : ""}</div>
-${gallery.length > 1 ? `<div class="thumbs" role="group" aria-label="${variants ? "Elegir diseño para consultar" : "Imágenes de la pieza"}">${gallery.map(({ n, view }, i) => `<a href="${maxSrc(p.id + "-" + n)}" aria-label="Foto ${i + 1}, ${escape(view)}" aria-current="${!i}"><img src="${src(p.id + "-" + n, 176)}" alt="" width="58" height="68"></a>`).join("")}</div>` : ""}
+${gallery.length > 1 ? `<div class="thumbs" role="group" aria-label="${variants ? "Elegir diseño para consultar" : "Imágenes de la pieza"}">${gallery.map(({ n, view }, i) => `<a href="${maxSrc(p.id + "-" + n)}" aria-label="Foto ${i + 1}, ${escape(view)}" aria-current="${!i}"><img src="${src(p.id + "-" + n, 176)}" alt="" width="58" height="68" fetchpriority="low"></a>`).join("")}</div>` : ""}
 <p class="caption" aria-live="${variants ? "off" : "polite"}">${escape(main.view)}</p></div>
 <div class="info"><p class="location">${weave} ${escape(p.category)}</p>
 ${b ? `<span class="state-pill">${escape(b)}</span>` : ""}
@@ -205,7 +206,7 @@ ${variants ? `<span class="choice-label" aria-live="polite" aria-atomic="true">T
 <p class="note">Confirma las medidas, la disponibilidad y el envío con Del Mar en Dibulla, La Guajira.</p>
 <p>${escape(p.desc)}</p><p>${escape(p.detail)}</p>
 <button type="button" class="share js">${icon("share")} Compartir pieza</button>
-${p.id === "mini-mochila-artesanal-lujo-bordado-floral-perlas" ? '<a href="/#oficio" class="text-link">Ver detalles del bordado</a>' : ""}</div></div>
+${p.id === "mini-mochila-artesanal-lujo-bordado-floral-perlas" ? `<a href="${maxSrc(p.id + "-" + main.n)}" class="text-link" data-embroidery>Ver detalles del bordado</a>` : ""}</div></div>
 <div class="row heading"><h2>Otras piezas</h2>${more}</div>${cards(
     products
       .filter((item) => item !== p)

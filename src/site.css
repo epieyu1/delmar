@@ -3021,3 +3021,20 @@ figcaption {
     font-size: min(14vw, 2.4rem);
   }
 }
+
+/* La caja de cada imagen conserva sus dimensiones. El navegador sigue usando
+   srcset y la carga nativa si el visitante desactiva los scripts. */
+@media (scripting: enabled) {
+  .frame[inert] img[loading="lazy"],
+  .editorial-slide img[loading="lazy"],
+  .quote-photo img[loading="lazy"],
+  .band-best .tile img[loading="lazy"],
+  .detail .tile img[loading="lazy"] {
+    display: none;
+  }
+  @media (max-width: 710px) {
+    .frame:not([data-pos="0"]) img[loading="lazy"] {
+      display: none;
+    }
+  }
+}

@@ -671,7 +671,7 @@ try {
         : true;
     check(
       "video de portada " + format,
-      new RegExp(`atardecer-${format}\\.(mp4|webm)$`).test(film.path) &&
+      new RegExp(`atardecer-${format}\\.(mp4|webm)$`).test(new URL(film.path).pathname) && /[?]v=[a-f0-9]{16}$/.test(film.path) &&
         film.width === dimensions[0] && film.height === dimensions[1] &&
         ratioOk && film.muted && film.loop,
       film,
@@ -843,16 +843,16 @@ try {
       const pr = pieceImg.getBoundingClientRect();
       return {
         vw,
-        heroSrc: heroImg.currentSrc.split("/").at(-1),
+        heroSrc: new URL(heroImg.currentSrc).pathname.split("/").at(-1),
         heroNatW: hd.w,
         heroNatH: hd.h,
-        edSrc: edImg.currentSrc.split("/").at(-1),
+        edSrc: new URL(edImg.currentSrc).pathname.split("/").at(-1),
         edNatW: ed.w,
         edNatH: ed.h,
-        stSrc: stImg.currentSrc.split("/").at(-1),
+        stSrc: new URL(stImg.currentSrc).pathname.split("/").at(-1),
         stNatW: sd.w,
         stNatH: sd.h,
-        pieceSrc: pieceImg.currentSrc.split("/").at(-1),
+        pieceSrc: new URL(pieceImg.currentSrc).pathname.split("/").at(-1),
         pieceNatW: pd.w,
         pieceRenW: Math.round(pr.width),
       };

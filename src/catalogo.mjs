@@ -17,6 +17,10 @@ export const phone = /^\d{7,15}$/.test(rawPhone) ? rawPhone : "573218368605";
 export const money = (value) => "$" + Number(value).toLocaleString("es-CO") + " COP";
 export const chat = (message) =>
   "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
+export const social = {
+  facebook: "https://www.facebook.com/share/1ACEbqR4Zo/?mibextid=wwXIfr",
+  instagram: "https://www.instagram.com/delmar.artesanias?dmpr=MTJhaXBraW83MGQ4Nw==",
+};
 export const general = chat(
   settings.whatsapp_default_greeting ||
     "Hola, Del Mar Artesanías. Me gustaría conocer más sobre sus piezas de Dibulla.",

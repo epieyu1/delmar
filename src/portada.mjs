@@ -1,3 +1,4 @@
+import { asset } from "../herramientas/activos.mjs";
 import {
   products,
   slides,
@@ -30,7 +31,7 @@ export function cover({ img, editorialImg, storyImg, icon, arrows, cards, escape
         const eff = effectivePrice(p);
         const pos = stages[i % stages.length];
         return `<a class="frame" data-piece="${escape(pic)}" data-pos="${pos}" href="${escape(p.path)}" draggable="false" ${Math.abs(pos) > 1 ? "inert" : ""} aria-label="${i ? "Centrar" : "Ver"} ${escape(p.title)}" data-title="${escape(p.title)}" data-price="${escape(money(eff.currentPrice))}" data-wa="${escape(wa(p))}">
- ${img("pieza-" + pic, "Recreación de " + p.title, `(max-width: 710px) ${pic === "sombrero" ? 72 : 58}vw, (max-width: 1650px) 30vw, 560px`, !i)}
+ ${img("pieza-" + pic, "Recreación de " + p.title, `(max-width: 710px) ${pic === "sombrero" ? 78 : 66}vw, (max-width: 2080px) 26vw, 541px`, !i)}
  </a>`;
       },
     )
@@ -40,12 +41,20 @@ export function cover({ img, editorialImg, storyImg, icon, arrows, cards, escape
   const promoBand = promo
     ? `<aside class="promo-strip" aria-label="Promoción vigente"><div class="wrap"><p><strong>${escape(promo.title)}:</strong> ${escape(promo.banner_text)}</p></div></aside>`
     : "";
+  const videos = Object.fromEntries(
+    ["movil", "tableta", "laptop", "escritorio"].flatMap((profile) =>
+      ["webm", "mp4"].map((format) => {
+        const file = profile + "." + format;
+        return [file, asset("/video/atardecer-" + file)];
+      }),
+    ),
+  );
   const hero = `${promoBand}<section aria-label="Piezas de Del Mar" aria-roledescription="carrusel" class="hero">
  <div class="landscape" aria-hidden="true"><picture>
-  <source media="(max-width: 710px) and (max-aspect-ratio: 4/5)" srcset="/img/atardecer-movil.webp">
-  <source media="(max-aspect-ratio: 6/5)" srcset="/img/atardecer-tableta.webp">
-  <img src="/img/atardecer-escritorio.webp" srcset="/img/atardecer-laptop.webp 1440w, /img/atardecer-escritorio.webp 1920w, /img/atardecer-escritorio-2560.webp 2560w" sizes="100vw" width="1920" height="1080" alt="" fetchpriority="high">
- </picture><video class="landscape-video" muted loop playsinline preload="none" tabindex="-1"></video></div>
+  <source media="(max-width: 710px) and (max-aspect-ratio: 4/5)" srcset="${asset("/img/atardecer-movil.webp")}">
+  <source media="(max-aspect-ratio: 6/5)" srcset="${asset("/img/atardecer-tableta.webp")}">
+  <img src="${asset("/img/atardecer-escritorio.webp")}" srcset="${asset("/img/atardecer-laptop.webp")} 1440w, ${asset("/img/atardecer-escritorio.webp")} 1920w, ${asset("/img/atardecer-escritorio-2560.webp")} 2560w" sizes="100vw" width="1920" height="1080" alt="" fetchpriority="high">
+ </picture><video class="landscape-video" data-files="${escape(JSON.stringify(videos))}" muted loop playsinline preload="none" tabindex="-1"></video></div>
  <div class="copy"><h1>Artesanías Wayúu</h1>
  <p class="lead">${filament}<span class="lead-copy"><span class="lead-accent">Hechas a mano</span> en La Guajira, Colombia</span>${filament}</p></div>
  <div class="scene"><div class="pieces">${frames}</div><div class="switch js">${arrows("Pieza")}</div></div>
@@ -83,7 +92,7 @@ export function cover({ img, editorialImg, storyImg, icon, arrows, cards, escape
   const bandCats = `<section id="coleccion" class="band-cats"><div class="wrap"><div class="cats-grid">${categories
     .map(
       (c) => `<a class="cat-card" href="${c.href}">
-  <span class="cat-img">${img(c.photo, c.alt, "(max-width: 710px) 28vw, 12vw")}</span>
+  <span class="cat-img">${img(c.photo, c.alt, "(max-width: 710px) 28vw, 6.2rem")}</span>
   <span class="cat-copy"><strong>${c.title}</strong><small class="cat-desc">${c.desc}</small><span class="cat-cta"><span class="only-desktop">${c.cta}</span><span class="only-mobile">Ver</span> ${icon("arrow")}</span></span>
  </a>`,
     )
