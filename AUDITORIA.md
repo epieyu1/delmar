@@ -1,5 +1,64 @@
 # Auditoría Gauntlet de Del Mar Artesanías
 
+## 28 de diciembre de 2026 · Depuración de duplicados, retiro de `prueba*` en Syncro y cierre CI/CD · APROBADO
+
+Compilación `ede23e22bbe1`, ronda [limpieza-cicd-02](evidencia/limpieza-cicd-02/veredicto.json). Se verificaron todos los archivos e imágenes del repositorio por huella `SHA-256` (`0` duplicados activos fuera de las copias de compilación `src/ → dist/`), se retiraron los archivos residuales locales (`Del-Mar-Artesanias.zip` y `.DS_Store`) y se podaron de `herramientas/fotos.mjs` y `dist/img/` `12` recortes WebP antiguos sin referencia (`playa-*`, `orilla-340/540/860`, `bordado-*`, `perlas-*` y `borlas-*`), reduciendo las series compiladas de `58` a `53`.
+
+En Supabase (`Syncro` · `tjnzwqwystdsyleqrxcx`) se archivó el registro de ensayo `prueba` (`status = 'archivado'`) y se restauró `site_settings.last_published_snapshot_id` al snapshot oficial `5866b9ea-0c31-4a08-80a6-b7fad0b11dae` (`v1`, `12` piezas reales). Se reforzó además `herramientas/contrastar.mjs` y `herramientas/sincronizar.mjs` con reintentos completos sobre la descarga binaria y verificación concurrente (`6` hilos), confirmando `npm run contrastar` (`ok: true`, `12` referencias, `38/38` fotos y `0` diferencias) y `npm run build:sync` (`downloadedImages: 0`).
+
+- **Gauntlet ([veredicto.json](evidencia/limpieza-cicd-02/veredicto.json)):** **APROBADO** (código `0`), `npm run lint` y `npm run format:check` con `0` errores/advertencias, Chrome `703/703` (`112/112` layouts, `13/13` estados `axe-core`, `60/60` contrastes), Firefox `162.0.1` y WebKit `27.2` al `100 %`, Lighthouse `97–100` en rendimiento y `100/100/100` en accesibilidad, buenas prácticas y SEO, y [dictamen visual independiente](evidencia/limpieza-cicd-02/visual.json) de **30/30** (`0` hallazgos `P0–P2`).
+
+## 28 de diciembre de 2026 · Auditoría de seguridad y preparación CI/CD · APROBADO
+
+Compilación `ad882c319a7b`, ronda [seguridad-cicd-01](evidencia/seguridad-cicd-01/veredicto.json). Se ejecutó auditoría de seguridad sobre dependencias (`npm audit --audit-level=low`: `0` vulnerabilidades), secretos y variables de entorno, cabeceras HTTP, sanitización HTML/XML, validación de rutas y pipeline CI/CD:
+
+- **Endurecimiento aplicado:** Se añadió `Content-Security-Policy` estricta (`script-src 'self'`, `object-src 'none'`, `frame-ancestors 'none'`, `base-uri 'self'`, `form-action 'self'`, `connect-src 'self' https://tjnzwqwystdsyleqrxcx.supabase.co`) y `Cross-Origin-Opener-Policy: same-origin` en `vercel.json` y su verificación en `pruebas/post-deploy.mjs`; se aplicó `escape()` a todas las interpolaciones dinámicas en `src/portada.mjs`, `src/ui.mjs` y `herramientas/build.mjs`; se validaron slugs (`/^[a-z0-9-]+$/`), nombres de archivo y teléfono en `herramientas/sincronizar.mjs` y `src/catalogo.mjs` para prevenir traversal de rutas; y se incorporó `npm audit --audit-level=high` en `.github/workflows/ci.yml`.
+- **Verificación local:** `npm run lint` (`0` errores), `npm run format:check` correcto, Chrome `703/703` (`0` incidencias), `112/112` configuraciones responsive, Firefox `162.0.1` y WebKit `27.2` (`18/18` pantallas y `4/4` videos), Lighthouse `99–100` en rendimiento y `100/100/100` en accesibilidad, buenas prácticas y SEO, y dictamen visual independiente de `30/30`. Gauntlet emitió **APROBADO** con código `0`.
+- **Hallazgo bloqueante antes de publicar (`Syncro`):** Al ejecutar `npm run contrastar` contra Supabase (`v10`), se detectó un producto de prueba (`id: "prueba"`, `status: "disponible"`) en el snapshot publicado remoto que no forma parte del catálogo aprobado de 12 piezas. Se debe archivar o eliminar ese registro en `Syncro` y publicar un nuevo snapshot antes de disparar el despliegue en CI/CD / Vercel.
+
+## 28 de diciembre de 2026 · Fotografía única en alta definición y transición suave en «Nuestra historia» · APROBADO
+
+Compilación `ad882c319a7b`, ronda [historia-unica-02](evidencia/historia-unica-02/veredicto.json). Se unificó la sección `#historia` con una sola fotografía —la toma familiar de la fundadora con sombrero en la orilla rocosa de Dibulla— eliminando la segunda imagen previa. La sección inicia con una pantalla limpia en el color principal mar profundo (`#0B2D39`) con el antetítulo «Nuestra historia» y el titular «El origen de Del Mar Artesanías». Al desplazarse en móvil, tableta, laptop o escritorio, el título se desvanece suavemente (`smoothstep` con amortiguación por cuadro y asentamiento óptico `1.045 → 1.0`, respetando `prefers-reduced-motion` y el flujo sin JavaScript) y revela la fotografía única acompañada del relato y la firma de la fundadora.
+
+Para eliminar el pixelado observado en laptops y pantallas de escritorio sobre el recorte previo de `960×540`, se restauró y recompuso el maestro panorámico `16:9` en alta definición `2560×1440` (`historia-wide`, compilado en `[1024, 1440, 1920, 2560]` WebP) junto con el maestro vertical `9:16` `1440×2560` (`historia-movil`, compilado en `[540, 720, 1080, 1440]` WebP). En la primera pasada de prueba se detectó un desborde horizontal de `2 px` (`322 px`) a `320 px` con texto ampliado al `200 %`, que se resolvió ajustando la escala fluida de contenedor antes de generar la ronda definitiva.
+
+- [Chrome](evidencia/historia-unica-02/resultados.json) aprobó **703/703** controles (`0` incidencias), **112/112** configuraciones responsive (320–2560 px y texto al 200 %), **13/13** estados de `axe-core` (`0` infracciones), **60/60** contrastes de portada y nitidez `1:1` verificada hasta `2560 px`.
+- [WebKit `27.2` y Firefox `162.0.1`](evidencia/historia-unica-02/motores.json) completaron **18/18** pantallas, **6/6** recorridos comerciales, **4/4** perfiles de video y **9/9** encuadres panorámicos cada uno sin errores.
+- [Lighthouse](evidencia/historia-unica-02/lighthouse/resumen.json) alcanzó rendimiento **97–100** y **100/100/100** en accesibilidad, buenas prácticas y SEO en las seis vistas (LCP máx. `2,254 s`, CLS `0`, TBT `0 ms`).
+- [Dictamen visual independiente](evidencia/historia-unica-02/visual.json) de **30/30** (`5/5` en las seis dimensiones), `0` hallazgos `P0–P2` y una observación estética menor `P3` sobre el reparto en tres líneas del titular inicial a `1920 px`. Gauntlet emitió **APROBADO** con código `0`.
+
+[Pantalla inicial escritorio](evidencia/historia-unica-02/1440-historia-texto.jpg) · [Scroll laptop](evidencia/historia-unica-02/1440-historia-scroll.jpg) · [Scroll Full HD](evidencia/historia-unica-02/1920-historia-scroll.jpg) · [Pantalla inicial móvil](evidencia/historia-unica-02/390-historia-texto.jpg) · [Scroll móvil](evidencia/historia-unica-02/390-historia-scroll.jpg) · [Tableta](evidencia/historia-unica-02/768-historia-scroll.jpg) · [Veredicto](evidencia/historia-unica-02/veredicto.json)
+
+## 27 de diciembre de 2026 · Sustitución del video horizontal por toma del propietario
+
+Compilación `aad9fe45ff8f`, ronda [banner-pixabay-38460-v1](evidencia/banner-pixabay-38460-v1/veredicto.json). El archivo copiado por el propietario corresponde al video Pixabay 38460 (1920×1080). El flujo de imagen coincide con el original local sin audio. Se sustituyó exclusivamente la fuente de laptop y escritorio; la toma horizontal se conserva completa, sin prolongar ni deformar sus laterales. Se regeneraron los pósters. El origen, encuadre, comportamiento y audio ambiental de móvil y tableta permanecen con la configuración existente.
+
+Lint y compilación correctos. Los ocho videos contienen 486 cuadros a 30 fps con las dimensiones esperadas. El FFmpeg del proyecto decodificó los ocho archivos completos. El FFprobe del sistema conserva la advertencia Opus previamente observada en los WebM. Los WebM y pósters de móvil y tableta coinciden byte a byte con la compilación previa; los MP4 se regeneraron y su hash cambió, aunque conservan los mismos filtros, fuente y dimensiones.
+
+Gauntlet emitió **REQUIERE CORRECCIÓN** porque las cuatro etapas de navegador fallaron al iniciar el servidor local (`listen EPERM 127.0.0.1`). Queda pendiente revisar la interfaz en una compilación servida antes de publicación. No se cambió el CSS, JavaScript, catálogo ni lógica comercial en este encargo.
+
+## 27 de diciembre de 2026 · Retrato de la fundadora en «Nuestra historia» · APROBADO
+
+Compilación local `6e1cea7b14df`. Se integraron las cinco versiones WebP del retrato aprobado, de 576 × 768 a 1200 × 1600 px. [La comparación de los archivos](evidencia/historia-fundadora-03/fotos-aprobadas.json) confirma la coincidencia byte por byte de las cinco imágenes y del archivo maestro. La foto conserva el encuadre 3:4. En móvil vertical llega a ambos bordes. En laptop y escritorio queda centrada y llena la altura disponible bajo la cabecera. El espacio restante usa el azul de la tienda. El relato y la firma siguen siendo texto de la página. Si falta espacio, pasan debajo del retrato.
+
+En la [primera ronda](evidencia/historia-fundadora-01/visual.json), el logotipo tapaba el título en móviles sin JavaScript. La cabecera ahora sale de la pantalla al desplazarse en ese modo. La [segunda ronda](evidencia/historia-fundadora-02/veredicto.json) perdió vigencia al incorporarse un video de respaldo a los originales. Una comprobación adicional reveló que WebKit elegía la versión de 576 px incluso en escritorio. Se corrigió la activación prematura de la imagen de respaldo y se incorporaron controles para prevenir ambas regresiones. Las observaciones sobre los iconos de la bolsa en las rondas anteriores quedan fuera del cambio solicitado.
+
+- Las [20 comprobaciones en Chrome](evidencia/historia-fundadora-03/encuadres-estables.json) y las [16 en Firefox y WebKit](evidencia/historia-fundadora-03/encuadres-motores.json) pasaron. Se incluyeron alta densidad, texto al 200 % y navegación sin JavaScript. El contraste mínimo medido sobre la foto en Chrome fue 4,74 a 1. Se verificó la [transición en ambos sentidos](evidencia/historia-fundadora-03/transicion.json) en móvil y laptop.
+- [Auditoría visual independiente](evidencia/historia-fundadora-03/visual.json) de 28/30, con mínimo de 4/5 en cada criterio y sin hallazgos P0–P2. Quedan dos P3 fuera de la sección. A 390 px el título editorial cruza el dibujo del bolso de mariposa. A 320 px y texto al 200 % la flecha derecha de la galería cubre parte de una borla del mochilón.
+- [Chrome](evidencia/historia-fundadora-03/resultados.json) superó 690 controles, 112 configuraciones, 13 estados de accesibilidad y 60 pruebas de contraste. [Firefox y WebKit](evidencia/historia-fundadora-03/motores.json) completaron 18 pantallas, seis recorridos y cuatro perfiles de video cada uno. Las seis mediciones de [Lighthouse](evidencia/historia-fundadora-03/lighthouse/resumen.json) alcanzaron 99–100 en rendimiento y 100 en accesibilidad, buenas prácticas y SEO. LCP máximo de 2256 ms, CLS de 0 y TBT máximo de 13 ms. Gauntlet terminó con código 0.
+
+[Vista móvil](evidencia/historia-fundadora-03/390-844-100-1-normal-estable.jpg) · [Tableta](evidencia/historia-fundadora-03/768-1024-100-1-normal-estable.jpg) · [Laptop](evidencia/historia-fundadora-03/1440-900-100-1-normal-estable.jpg) · [Escritorio](evidencia/historia-fundadora-03/1920-1080-100-1-normal-estable.jpg) · [Veredicto](evidencia/historia-fundadora-03/veredicto.json)
+
+La validación se hizo en navegadores locales con tamaños de pantalla simulados. La tienda en producción queda fuera de esta entrega.
+
+## 26 de diciembre de 2026 · Banner de atardecer · REQUIERE CORRECCIÓN
+
+Compilación `ae4f4758e6b9`, ronda [atardecer-lateral-v3](evidencia/atardecer-lateral-v3/veredicto.json). Se reemplazó el recorte horizontal de 576×324 por una composición de 768×432 con extensión lateral del mar y transición de 48 px. La primera prueba duplicaba un surfista. La extensión suaviza ahora las figuras del horizonte y recupera textura de la espuma. Puede haber coincidencias entre olas y menor detalle a la izquierda. Se ajustaron el encuadre vertical y la transición del degradado, manteniendo las piezas en su posición. El material original es de 576×1024.
+
+La segunda ronda reveló una retención del último fotograma. Se fijó la salida a 16,2 s. Lint y compilación correctos. Los [ocho videos](evidencia/atardecer-lateral-v3/medios.txt) contienen 486 cuadros a 30 fps. FFmpeg del proyecto decodificó cada archivo completo y obtuvo 777600 muestras estéreo a 48 kHz por WebM. El analizador del sistema emitió `Error parsing Opus packet header` en los cuatro WebM. Falta confirmar la reproducción en navegador.
+
+La apertura del servidor local falló con `listen EPERM 127.0.0.1` en las cuatro etapas. Faltan capturas, Chrome, Firefox, WebKit y Lighthouse. La revisión independiente de fotogramas no permite emitir un dictamen visual de la interfaz. Repetir la ronda en un entorno con servidor local permitido antes de publicar.
+
 ## 24 de diciembre de 2026 · Endurecimiento CI/CD, reproducibilidad determinista y aislamiento Syncro · APROBADO
 
 **Compilación 2b2cd9825c4d (snapshot Syncro v1 `5866b9ea-0c31-4a08-80a6-b7fad0b11dae`).** Se auditó y endureció el pipeline CI/CD sobre la arquitectura estática vigente (tipografía oficial autoalojada **Inter**, generación desde snapshot inmutable de Supabase `tjnzwqwystdsyleqrxcx` y panel administrativo separado `delmar-admin`), preservando al 100 % el diseño visual, las 12 referencias y la experiencia de compra aprobada.
@@ -139,3 +198,12 @@ El procedimiento de activación está en AGENTS.md y las tres habilidades instal
 ## Entrega y límites
 
 La vista previa local y el ZIP utilizan la compilación 2ec4add3680c. Se comprobaron sus 247 archivos byte por byte. Los resultados de Lighthouse y axe corresponden a pruebas de laboratorio, que se complementan con revisión visual independiente, navegación por teclado y tacto emulado. La accesibilidad integral y los resultados de SEO/GEO en producción requieren observación adicional tras el despliegue. El informe se refiere a la compilación local.
+
+## Encuadre de portada multiplataforma · 27/12/2026
+
+- Alcance: video panorámico local aprobado, sin modificar los originales ni los perfiles vertical y cuadrado.
+- Causa identificada: `cover`, posición no centrada y escala animada 1,06–1,095 del paisaje, junto con la altura del hero, podían ampliar y recortar la imagen.
+- Corrección: contención 16:9 centrada y sin transformación para ventanas de relación superior a 6:5; altura mínima adaptada al ancho y a la altura visible; fondo marino de marca en el espacio que no cubra el fotograma. Se conserva la interacción de las piezas. Full HD en pantallas de densidad ≥1,5 dppx desde 1024 px; fuente original máxima 1920×1080, sin reconstrucción.
+- Pruebas ampliadas: nueve ventanas representativas con DPR 1, 1,25 y 2 (hasta 3440×1440), comprobación de reproducción, centrado, proporción y ausencia de escala, para Chromium, Firefox y WebKit. La emulación de resolución no constituye una prueba sobre Windows físico ni sobre el Mac concreto del propietario.
+- Compilación `09968f630d30` generada correctamente. Lint correcto. El entorno denegó la apertura del servidor local (`listen EPERM 127.0.0.1`); se bloquearon capturas, Chrome, motores y Lighthouse. No se puede emitir aprobación visual independiente sin imágenes de esa compilación. Gauntlet: REQUIERE CORRECCIÓN (código 1 por ejecución incompleta). Pendiente validar en navegador real y plataformas nativas antes del despliegue.
+- Evidencia: [ronda banner-encuadre-multiplataforma-01](evidencia/banner-encuadre-multiplataforma-01/veredicto.json).

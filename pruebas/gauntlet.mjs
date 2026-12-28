@@ -4,6 +4,7 @@ import { HtmlValidate } from "html-validate";
 import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import { serve } from "../herramientas/serve.mjs";
+import { encuadres, inspeccionarEncuadre } from "./encuadre.mjs";
 import {
   products,
   domain,
@@ -282,8 +283,8 @@ try {
   check("404", (await fetch(url + "/inexistente")).status === 404);
   const story = (html) =>
     html.includes("Del Mar Artesanías") &&
-    html.includes("cuentan") &&
-    html.includes("historias") &&
+    html.includes("Nuestra historia") &&
+    html.includes("origen") &&
     html.includes("Dibulla") &&
     html.includes("La Guajira") &&
     html.includes("a mano") &&
@@ -315,7 +316,7 @@ try {
       check(
         "historia",
         story(html) &&
-          !story(html.replaceAll("cuentan", "")),
+          !story(html.replaceAll("origen", "")),
       );
       check(
         "preguntas",
@@ -647,8 +648,9 @@ try {
   ]);
   for (const [width, height, format, dimensions] of [
     [390, 900, "movil", [576, 1024]],
-    [768, 1024, "tableta", [768, 768]],
-    [1440, 900, "escritorio", [1152, 648]],
+    [768, 1024, "tableta", [1024, 1024]],
+    [1440, 900, "laptop", [1440, 810]],
+    [1920, 1080, "escritorio", [1920, 1080]],
   ]) {
     await size(width, height);
     await go("/");
@@ -663,11 +665,15 @@ try {
       muted: video.muted,
       loop: video.loop,
     }));
+    const ratioOk =
+      format === "laptop" || format === "escritorio"
+        ? Math.abs(film.width / film.height - 16 / 9) <= 0.02
+        : true;
     check(
       "video de portada " + format,
-      film.path.endsWith("atardecer-" + format + ".mp4") &&
+      new RegExp(`atardecer-${format}\\.(mp4|webm)$`).test(film.path) &&
         film.width === dimensions[0] && film.height === dimensions[1] &&
-        film.muted && film.loop,
+        ratioOk && film.muted && film.loop,
       film,
     );
     await shot(width + "-hero-video");
@@ -688,39 +694,190 @@ try {
       const el = document.querySelector("#historia");
       if (el) window.scrollTo({ top: el.offsetTop, behavior: "instant" });
     });
-    await rest(120);
+    await page.$eval("[data-story-media] img", (img) => {
+      img.loading = "eager";
+      return img.decode();
+    });
+    await rest(260);
     await shot(width + "-historia-texto");
     const storyInitial = await page.evaluate(() => ({
+      images: document.querySelectorAll("#historia img").length,
+      bg: getComputedStyle(document.querySelector("[data-story-copy]")).backgroundColor,
       copy: Number(getComputedStyle(document.querySelector("[data-story-copy]")).opacity),
       media: Number(getComputedStyle(document.querySelector("[data-story-media]")).opacity),
     }));
     check(
       "historia texto inicial " + format,
-      storyInitial.copy >= 0.85 && storyInitial.media <= 0.15,
+      storyInitial.images === 1 &&
+        storyInitial.bg === "rgb(11, 45, 57)" &&
+        storyInitial.copy >= 0.85 &&
+        storyInitial.media <= 0.15,
       storyInitial,
     );
     await page.evaluate(() => {
       const el = document.querySelector("#historia");
-      if (el) window.scrollTo({ top: el.offsetTop + Math.max(0, el.offsetHeight - window.innerHeight) * 0.9, behavior: "instant" });
+      if (el) {
+        window.scrollTo({
+          top: el.offsetTop + Math.max(0, el.offsetHeight - window.innerHeight) * 0.44,
+          behavior: "instant",
+        });
+      }
     });
     await rest(120);
-    await shot(width + "-historia-scroll");
-    const storyScrolled = await page.evaluate(() => ({
+    const storyMid = await page.evaluate(() => ({
       copy: Number(getComputedStyle(document.querySelector("[data-story-copy]")).opacity),
       media: Number(getComputedStyle(document.querySelector("[data-story-media]")).opacity),
     }));
     check(
-      "historia scroll fundadora " + format,
-      storyScrolled.copy <= 0.15 && storyScrolled.media >= 0.85,
+      "historia transición suave intermedia " + format,
+      storyMid.media > 0.15 && storyMid.media < 0.95,
+      storyMid,
+    );
+    await page.evaluate(() => {
+      const el = document.querySelector("#historia");
+      if (el) {
+        window.scrollTo({
+          top: el.offsetTop + Math.max(0, el.offsetHeight - window.innerHeight) * 0.9,
+          behavior: "instant",
+        });
+      }
+    });
+    await rest(140);
+    await shot(width + "-historia-scroll");
+    const storyScrolled = await page.evaluate(() => ({
+      copy: Number(getComputedStyle(document.querySelector("[data-story-copy]")).opacity),
+      media: Number(getComputedStyle(document.querySelector("[data-story-media]")).opacity),
+      caption: Number(getComputedStyle(document.querySelector("#historia .quote-caption")).opacity),
+    }));
+    check(
+      "historia scroll imagen única " + format,
+      storyScrolled.copy <= 0.15 &&
+        storyScrolled.media >= 0.85 &&
+        storyScrolled.caption >= 0.85,
       storyScrolled,
     );
+    const storyPhoto = await page.$eval("[data-story-media] img", async (img) => {
+      await img.decode();
+      const im = new Image();
+      im.src = img.currentSrc;
+      await im.decode();
+      const r = img.getBoundingClientRect();
+      const top = document.querySelector("header").getBoundingClientRect().bottom;
+      return {
+        file: new URL(img.currentSrc).pathname,
+        fit: getComputedStyle(img).objectFit,
+        natW: im.naturalWidth,
+        natH: im.naturalHeight,
+        renW: r.width,
+        renH: r.height,
+        edges: [r.left, r.top - top, r.right - innerWidth, r.bottom - innerHeight],
+      };
+    });
+    const expectedPattern =
+      format === "movil" || format === "tableta"
+        ? /^\/img\/historia-movil-(540|720|1080|1440)\.webp$/
+        : /^\/img\/historia-wide-(1024|1440|1920|2560)\.webp$/;
+    check(
+      "fotografía única de Nuestra historia nítida " + format,
+      expectedPattern.test(storyPhoto.file) &&
+        storyPhoto.fit === "cover" &&
+        storyPhoto.natW >= storyPhoto.renW * 0.95 &&
+        storyPhoto.edges.every((n) => Math.abs(n) < 1.5),
+      storyPhoto,
+    );
+  }
+  for (const [width, height, dpr, profile] of encuadres) {
+    await size(width, height, false, dpr);
+    await go("/");
+    await page.waitForFunction(() => {
+      const video = document.querySelector(".landscape-video");
+      return video.readyState >= 2 && !video.paused && video.currentTime > 0.05;
+    }, { timeout: 12000 });
+    await page.mouse.move(width * 0.8, height * 0.3);
+    const estado = await page.evaluate(inspeccionarEncuadre, profile);
+    const label = `encuadre ${width}x${height} @${dpr}`;
+    check(label, estado.ok, estado);
+    await shot(`encuadre-${width}x${height}-dpr${dpr}`);
   }
   const range = await fetch(url + "/video/atardecer-movil.mp4", { headers: { Range: "bytes=0-1" } });
+  const rangeWebm = await fetch(url + "/video/atardecer-escritorio.webm", { headers: { Range: "bytes=0-1" } });
   check(
-    "servidor entrega rangos de video",
-    range.status === 206 && range.headers.get("content-type") === "video/mp4" &&
-      (await range.arrayBuffer()).byteLength === 2,
+    "servidor entrega rangos de video MP4 y WebM",
+    range.status === 206 &&
+      range.headers.get("content-type") === "video/mp4" &&
+      (await range.arrayBuffer()).byteLength === 2 &&
+      rangeWebm.status === 206 &&
+      rangeWebm.headers.get("content-type") === "video/webm" &&
+      (await rangeWebm.arrayBuffer()).byteLength === 2,
   );
+
+  // Umbrales de nitidez 1:1 y formato 16:9 en póster del hero, banner editorial y siluetas Retina para laptops y escritorio
+  for (const [bw, bh] of [[1024, 768], [1440, 900], [1920, 1080], [2560, 1440]]) {
+    await size(bw, bh, false);
+    await go("/");
+    const bannerMetrics = await page.evaluate(async (vw) => {
+      const rawDims = async (urlStr) => {
+        const im = new Image();
+        im.src = urlStr;
+        await im.decode();
+        return { w: im.naturalWidth, h: im.naturalHeight };
+      };
+      const heroImg = document.querySelector(".landscape img");
+      const edImg = document.querySelector('.editorial-slide[data-active="true"] img');
+      const stImg = document.querySelector("[data-story-media] img");
+      const pieceImg = document.querySelector('.frame[data-pos="0"] img');
+      if (edImg) {
+        edImg.loading = "eager";
+        await edImg.decode().catch(() => {});
+      }
+      if (stImg) {
+        stImg.loading = "eager";
+        await stImg.decode().catch(() => {});
+      }
+      if (heroImg) await heroImg.decode().catch(() => {});
+      if (pieceImg) await pieceImg.decode().catch(() => {});
+      const hd = await rawDims(heroImg.currentSrc);
+      const ed = await rawDims(edImg.currentSrc);
+      const sd = await rawDims(stImg.currentSrc);
+      const pd = await rawDims(pieceImg.currentSrc);
+      const pr = pieceImg.getBoundingClientRect();
+      return {
+        vw,
+        heroSrc: heroImg.currentSrc.split("/").at(-1),
+        heroNatW: hd.w,
+        heroNatH: hd.h,
+        edSrc: edImg.currentSrc.split("/").at(-1),
+        edNatW: ed.w,
+        edNatH: ed.h,
+        stSrc: stImg.currentSrc.split("/").at(-1),
+        stNatW: sd.w,
+        stNatH: sd.h,
+        pieceSrc: pieceImg.currentSrc.split("/").at(-1),
+        pieceNatW: pd.w,
+        pieceRenW: Math.round(pr.width),
+      };
+    }, bw);
+    const hero16x9 = Math.abs(bannerMetrics.heroNatW / bannerMetrics.heroNatH - 16 / 9) <= 0.02;
+    const ed16x9 = Math.abs(bannerMetrics.edNatW / bannerMetrics.edNatH - 16 / 9) <= 0.02;
+    const st16x9 = Math.abs(bannerMetrics.stNatW / bannerMetrics.stNatH - 16 / 9) <= 0.02;
+    check(
+      `banners laptop/escritorio 16:9 y nitidez 1:1 (${bw}px)`,
+      bannerMetrics.heroSrc.endsWith(".webp") &&
+        hero16x9 &&
+        bannerMetrics.heroNatW >= bw &&
+        bannerMetrics.edSrc.startsWith("selfie-wide-") &&
+        bannerMetrics.edSrc.endsWith(".webp") &&
+        ed16x9 &&
+        bannerMetrics.edNatW >= bw &&
+        bannerMetrics.stSrc.startsWith("historia-wide-") &&
+        bannerMetrics.stSrc.endsWith(".webp") &&
+        st16x9 &&
+        bannerMetrics.stNatW >= bw &&
+        bannerMetrics.pieceSrc.endsWith(".webp") &&
+        bannerMetrics.pieceNatW >= bannerMetrics.pieceRenW * 0.95,
+      bannerMetrics,
+    );
+  }
   const depth = () => page.$eval(".landscape", (el) => {
     const [x, y] = getComputedStyle(el).translate.split(" ");
     return { x: parseFloat(x) || 0, y: parseFloat(y) || 0 };
@@ -731,15 +888,17 @@ try {
   await page.mouse.move(200, 250);
   await rest(650);
   const leftDepth = await depth();
+  const leftPiece = await page.$eval(".hero", (el) => parseFloat(el.style.getPropertyValue("--piece-x")));
   await page.mouse.move(1240, 250);
   await rest(650);
   const rightDepth = await depth();
+  const rightPiece = await page.$eval(".hero", (el) => parseFloat(el.style.getPropertyValue("--piece-x")));
   check(
-    "profundidad de portada con cursor",
-    leftDepth.x > 4 && rightDepth.x < -4 &&
-      Math.abs(leftDepth.x) <= 10.1 && Math.abs(rightDepth.x) <= 10.1 &&
+    "paisaje horizontal fijo y profundidad de piezas con cursor",
+    leftDepth.x === 0 && rightDepth.x === 0 && leftDepth.y === 0 && rightDepth.y === 0 &&
+      leftPiece < -2 && rightPiece > 2 &&
       (await page.$eval(".hero", (el) => el.offsetHeight)) === heroHeight,
-    { leftDepth, rightDepth },
+    { leftDepth, rightDepth, leftPiece, rightPiece },
   );
   await shot("1440-hero-movimiento");
   await page.mouse.move(1, 1);
@@ -973,7 +1132,10 @@ try {
     [5, 8, 1, 2].every(
       (id) =>
         fs.existsSync("originales/" + products[id].id + "/selfie.png") &&
-        fs.existsSync("dist/img/selfie-" + products[id].id + "-720.webp"),
+        fs.existsSync("originales/" + products[id].id + "/selfie-horizontal.png") &&
+        fs.existsSync("dist/img/selfie-" + products[id].id + "-720.webp") &&
+        fs.existsSync("dist/img/selfie-wide-" + products[id].id + "-1920.webp") &&
+        fs.existsSync("dist/img/selfie-wide-" + products[id].id + "-2560.webp"),
     );
   check("estructura de carpetas y activos WebP", structureOk);
 
@@ -1026,6 +1188,158 @@ try {
       !staleFontsPresent,
   );
 
+  // Tipografía estandarizada en todas las páginas y subpáginas + iconos sociales en footer
+  const allowedWeights = new Set([420, 520, 580, 620]);
+  const typoRoutes = [...all, "/404.html"];
+  const typoSamples = {};
+  for (const [tw, th, tTouch] of [[390, 900, true], [1440, 900, false]]) {
+    await size(tw, th, tTouch);
+    typoSamples[tw] = {};
+    for (const route of typoRoutes) {
+      await go(route);
+      const report = await page.evaluate((weights) => {
+        const selectors = [
+          "body", "h1", "h2", "h3", "p", "summary",
+          "header nav a", ".tabs button", ".card h2", ".card h3",
+          "footer p", "footer nav a", "footer .fine",
+        ];
+        const badFamily = [];
+        const badWeight = [];
+        for (const sel of selectors) {
+          for (const el of document.querySelectorAll(sel)) {
+            const cs = getComputedStyle(el);
+            if (cs.display === "none" || cs.visibility === "hidden") continue;
+            if (!cs.fontFamily.toLowerCase().includes("inter")) {
+              badFamily.push({ sel, fontFamily: cs.fontFamily });
+            }
+            const w = Math.round(Number(cs.fontWeight));
+            if (!weights.includes(w)) {
+              badWeight.push({ sel, fontWeight: w });
+            }
+          }
+        }
+        const socialEls = ["whatsapp", "facebook", "instagram"].map((name) =>
+          document.querySelector(`footer [data-social="${name}"]`),
+        );
+        const tops = socialEls.filter(Boolean).map((el) => el.getBoundingClientRect().top);
+        const sameRow = tops.length === 3 && Math.max(...tops) - Math.min(...tops) <= 1.5;
+        const socials = ["whatsapp", "facebook", "instagram"].map((name, idx) => {
+          const el = socialEls[idx];
+          if (!el) return { name, ok: false };
+          const r = el.getBoundingClientRect();
+          const cs = getComputedStyle(el);
+          const roundBorderless =
+            cs.borderRadius === "50%" && parseFloat(cs.borderTopWidth) === 0;
+          const noText = el.textContent.trim() === "";
+          const colorOk =
+            name === "whatsapp"
+              ? cs.backgroundColor === "rgb(37, 211, 102)" && el.href.includes("wa.me/")
+              : name === "facebook"
+                ? cs.backgroundColor === "rgb(24, 119, 242)"
+                : cs.backgroundImage.includes("radial-gradient");
+          return {
+            name,
+            ok:
+              Boolean(el.getAttribute("aria-label")) &&
+              r.width >= 43.5 &&
+              r.height >= 43.5 &&
+              roundBorderless &&
+              noText &&
+              colorOk &&
+              sameRow,
+          };
+        });
+        const metrics = {};
+        if (location.pathname === "/") {
+          for (const [k, s] of [
+            ["faqSummary", "#preguntas summary"],
+            ["faqBody", "#preguntas details p"],
+            ["footerBody", "footer .footer-origin"],
+            ["footerNav", "footer nav a"],
+            ["footerFine", "footer .fine"],
+          ]) {
+            const node = document.querySelector(s);
+            metrics[k] = node ? parseFloat(getComputedStyle(node).fontSize) : 0;
+          }
+        }
+        return { badFamily, badWeight, socials, metrics };
+      }, [...allowedWeights]);
+      check(`tipografía familia Inter ${route} ${tw}`, report.badFamily.length === 0, report.badFamily.slice(0, 3));
+      check(`tipografía pesos estandarizados ${route} ${tw}`, report.badWeight.length === 0, report.badWeight.slice(0, 3));
+      check(`footer redes sociales ${route} ${tw}`, report.socials.every((s) => s.ok), report.socials);
+      if (route === "/") typoSamples[tw] = report.metrics;
+    }
+  }
+  const fluidOk = Object.keys(typoSamples[390]).every(
+    (k) => typoSamples[1440][k] > typoSamples[390][k] && typoSamples[390][k] >= 13,
+  );
+  check("tipografía escala fluida preguntas y footer 390->1440", fluidOk, typoSamples);
+
+  // Paleta estandarizada Salina y Mar Profundo
+  await go("/");
+  const paletteTokens = await page.evaluate(() => {
+    const cs = getComputedStyle(document.documentElement);
+    const pick = (k) => cs.getPropertyValue(k).trim().toLowerCase();
+    return {
+      paper: pick("--paper"),
+      fiber: pick("--fiber"),
+      ink: pick("--ink"),
+      soft: pick("--soft"),
+      teal: pick("--teal"),
+      warm: pick("--yellow"),
+    };
+  });
+  check(
+    "paleta Salina y Mar Profundo estandarizada",
+    paletteTokens.paper === "#faf9f5" &&
+      paletteTokens.fiber === "#f2efe9" &&
+      paletteTokens.ink === "#0b2d39" &&
+      paletteTokens.soft === "#455e68" &&
+      paletteTokens.teal === "#0e6268" &&
+      paletteTokens.warm === "#e8c98b",
+    paletteTokens,
+  );
+
+  // Geometría y disciplina de filas del footer en dispositivos móviles (390 px)
+  await size(390, 844, true);
+  await go("/");
+  const mobileFooter = await page.evaluate(() => {
+    const links = [...document.querySelectorAll("footer .footer-nav a")].map((a) =>
+      a.getBoundingClientRect(),
+    );
+    const follow = document.querySelector("footer .footer-follow")?.getBoundingClientRect();
+    const address = document.querySelector("footer .footer-address")?.getBoundingClientRect();
+    const fineCopy = document.querySelector("footer .fine > span")?.getBoundingClientRect();
+    const fineTop = document.querySelector("footer .fine a")?.getBoundingClientRect();
+    const foot = document.querySelector("footer")?.getBoundingClientRect();
+    const lefts = links.map((r) => r.left);
+    const navLeftSpread = Math.max(...lefts) - Math.min(...lefts);
+    const rightColAligned = follow && address ? Math.abs(follow.left - address.left) <= 1.5 : false;
+    const twoCols = follow && links[0] ? follow.left >= links[0].right - 4 : false;
+    const fineSingleRow =
+      fineCopy && fineTop
+        ? Math.abs((fineCopy.top + fineCopy.height / 2) - (fineTop.top + fineTop.height / 2)) <= 8
+        : false;
+    return {
+      linkCount: links.length,
+      navLeftSpread,
+      rightColAligned,
+      twoCols,
+      fineSingleRow,
+      footerHeight: foot ? Math.round(foot.height) : 9999,
+    };
+  });
+  check(
+    "footer móvil alineado en 2 columnas y filas compactas",
+    mobileFooter.linkCount === 5 &&
+      mobileFooter.navLeftSpread <= 1 &&
+      mobileFooter.rightColAligned &&
+      mobileFooter.twoCols &&
+      mobileFooter.fineSingleRow &&
+      mobileFooter.footerHeight <= 490,
+    mobileFooter,
+  );
+
   // D2 + D3: Compilación dinámica N != 12 (N = 5) con oferta vigente y estado por_encargo
   let dynamicOk = false;
   try {
@@ -1060,6 +1374,23 @@ try {
   }
   check("D2/D3 compilación N!=12, ofertas y estados", dynamicOk);
   await page.setJavaScriptEnabled(false);
+  await go("/");
+  await page.$eval("[data-story-media] img", async (img) => {
+    img.loading = "eager";
+    await img.decode();
+    document.querySelector("#historia").scrollIntoView({ block: "start", behavior: "instant" });
+  });
+  await shot("390-historia-sin-js");
+  const noScriptStory = await page.evaluate(() => ({
+    headerBottom: document.querySelector("header").getBoundingClientRect().bottom,
+    titleTop: document.querySelector(".quote-kicker").getBoundingClientRect().top,
+    photo: getComputedStyle(document.querySelector("[data-story-media]")).opacity,
+  }));
+  check(
+    "historia sin JS sin solapamiento con la cabecera",
+    noScriptStory.headerBottom <= noScriptStory.titleTop && noScriptStory.photo === "1",
+    noScriptStory,
+  );
   await go(products[2].path);
   check(
     "pedido sin JS",

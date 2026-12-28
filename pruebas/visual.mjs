@@ -32,6 +32,15 @@ try {
         fullPage,
       });
     await shot("inicio");
+    if ([1440, 1920].includes(width)) {
+      await page.evaluate(() => {
+        const el = document.querySelector("#destacado");
+        if (el) window.scrollTo({ top: el.offsetTop, behavior: "instant" });
+      });
+      await new Promise((r) => setTimeout(r, 220));
+      await shot("editorial");
+      await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    }
     if ([1440, 390, 768].includes(width)) {
       await shot("pagina", true);
       for (const [path, name] of [

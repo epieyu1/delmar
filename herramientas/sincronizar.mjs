@@ -11,17 +11,50 @@ import path from "node:path";
 import origin from "./origen.mjs";
 
 const sha256 = (buf) => createHash("sha256").update(buf).digest("hex");
+const SAFE_ID = /^[a-z0-9-]+$/;
+const SAFE_FILE = /^[a-zA-Z0-9._-]+$/;
+const assertSafeId = (id) => {
+  if (typeof id !== "string" || !SAFE_ID.test(id)) {
+    throw new Error(`Identificador de producto inválido: ${String(id)}`);
+  }
+  return id;
+};
+const safeBaseName = (storagePath) => {
+  const name = path.basename(String(storagePath || ""));
+  if (!name || name === "." || name === ".." || !SAFE_FILE.test(name)) {
+    throw new Error(`Nombre de archivo inválido en snapshot: ${String(storagePath)}`);
+  }
+  return name;
+};
 
 async function fetchJson(url, headers = {}) {
-  const r = await fetch(url, { headers, signal: AbortSignal.timeout(20000) });
-  if (!r.ok) throw new Error(`HTTP ${r.status} al consultar ${url}`);
-  return r.json();
+  let lastErr;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const r = await fetch(url, { headers, signal: AbortSignal.timeout(30000) });
+      if (!r.ok) throw new Error(`HTTP ${r.status} al consultar ${url}`);
+      return await r.json();
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 3) await new Promise((res) => setTimeout(res, 600 * attempt));
+    }
+  }
+  throw lastErr;
 }
 
 async function fetchBytes(url) {
-  const r = await fetch(url, { signal: AbortSignal.timeout(25000) });
-  if (!r.ok) throw new Error(`HTTP ${r.status} al descargar ${url}`);
-  return Buffer.from(await r.arrayBuffer());
+  let lastErr;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const r = await fetch(url, { signal: AbortSignal.timeout(35000) });
+      if (!r.ok) throw new Error(`HTTP ${r.status} al descargar ${url}`);
+      return Buffer.from(await r.arrayBuffer());
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 3) await new Promise((res) => setTimeout(res, 600 * attempt));
+    }
+  }
+  throw lastErr;
 }
 
 export async function syncFromSnapshot() {
@@ -74,7 +107,8 @@ export async function syncFromSnapshot() {
   products.sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0));
 
   for (const p of products) {
-    const dir = path.join("originales", p.id);
+    const safeId = assertSafeId(p.id);
+    const dir = path.join("originales", safeId);
     mkdirSync(dir, { recursive: true });
 
     const pImgs = (imgsByProduct.get(p.id) || []).sort(
@@ -85,7 +119,7 @@ export async function syncFromSnapshot() {
     const imageUrls = [];
 
     for (const img of pImgs) {
-      const fileName = path.basename(img.storage_path);
+      const fileName = safeBaseName(img.storage_path);
       const localPath = path.join(dir, fileName);
       const publicUrl = `${origin.url}/storage/v1/object/public/productos/${img.storage_path}`;
 
@@ -115,7 +149,7 @@ export async function syncFromSnapshot() {
     }
 
     if (p.editorial_selfie_path) {
-      const selfieName = path.basename(p.editorial_selfie_path);
+      const selfieName = safeBaseName(p.editorial_selfie_path);
       const localSelfie = path.join(dir, selfieName);
       if (!existsSync(localSelfie)) {
         const selfieUrl = `${origin.url}/storage/v1/object/public/productos/${p.editorial_selfie_path}`;

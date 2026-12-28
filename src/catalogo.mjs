@@ -12,7 +12,8 @@ const settings = siteData.site_settings || {};
 export const domain = (
   process.env.PUBLIC_SITE_URL || "https://delmar-eta.vercel.app"
 ).replace(/\/+$/, "");
-export const phone = settings.whatsapp_phone || "573218368605";
+const rawPhone = String(settings.whatsapp_phone || "573218368605").replace(/\D/g, "");
+export const phone = /^\d{7,15}$/.test(rawPhone) ? rawPhone : "573218368605";
 export const money = (value) => "$" + Number(value).toLocaleString("es-CO") + " COP";
 export const chat = (message) =>
   "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
@@ -62,7 +63,7 @@ export const products = sortedSource.map((item) => {
       ? item.mainView
       : 1;
 
-  if (!id || !title || photoFiles.length === 0) {
+  if (!id || !/^[a-z0-9-]+$/.test(id) || !title || photoFiles.length === 0) {
     throw Error("Revisar ficha " + id);
   }
 

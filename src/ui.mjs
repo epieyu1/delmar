@@ -23,9 +23,15 @@ const paths = {
   whatsapp: "M4 17.2A9.6 9.6 0 1 1 7 20.3L2 22l2-4.8Z",
   soundon: "M11 5 6 9H2v6h4l5 4V5Zm4.5 3.5a5 5 0 0 1 0 7m2.8-9.8a9 9 0 0 1 0 12.6",
   soundoff: "M11 5 6 9H2v6h4l5 4V5Zm11 4-6 6m0-6 6 6",
+  facebook: "M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3Z",
+  instagram: "M7 2h10a5 5 0 0 1 5 5v10a5 5 0 0 1-5 5H7a5 5 0 0 1-5-5V7a5 5 0 0 1 5-5Zm5 6a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm5.5-1.5h.01",
 };
-export const icon = (name, cls = "") =>
-  `<svg class="icon ${cls}" aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/>${name === "whatsapp" ? '<path fill="currentColor" stroke="none" d="M8 6.8q.4-.3 1.2-.2c.4 0 .6.4.7.8l.9 2q.1.5-.3.9l-.7.8c-.1.3.4 1.1 1.5 2.1q1.3 1.2 2.2 1.4l1.1-1.3c.2-.2.5-.2.8 0l2.1 1q.5.2.3 1.2c-.3 1.1-1.7 2.3-3.5 1.9-3.7-1-7-4.2-7.6-7.3C6.4 8.5 7.1 7.4 8 6.8Z"/>' : ""}</svg>`;
+export const icon = (name, cls = "") => {
+  if (name === "facebook") {
+    return `<svg class="icon ${cls}" aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M15.12 5.32H17V2.14A26.11 26.11 0 0 0 14.26 2c-2.72 0-4.58 1.66-4.58 4.7v2.62H6.61v3.56h3.07V22h3.68v-9.12h3.06l.46-3.56h-3.52V7.05c0-1.05.29-1.73 1.76-1.73Z"/></svg>`;
+  }
+  return `<svg class="icon ${cls}" aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="${name === "instagram" || name === "whatsapp" ? "1.9" : "1.65"}" stroke-linecap="round" stroke-linejoin="round"><path d="${paths[name]}"/>${name === "whatsapp" ? '<path fill="currentColor" stroke="none" d="M8 6.8q.4-.3 1.2-.2c.4 0 .6.4.7.8l.9 2q.1.5-.3.9l-.7.8c-.1.3.4 1.1 1.5 2.1q1.3 1.2 2.2 1.4l1.1-1.3c.2-.2.5-.2.8 0l2.1 1q.5.2.3 1.2c-.3 1.1-1.7 2.3-3.5 1.9-3.7-1-7-4.2-7.6-7.3C6.4 8.5 7.1 7.4 8 6.8Z"/>' : ""}</svg>`;
+};
 export const mark = `<svg xmlns="http://www.w3.org/2000/svg" class="mark" viewBox="0 0 76 60" width="76" height="60" aria-hidden="true">
 <path fill="#ffae22" d="M19 32C17 10 55 3 56 31Q47 28 38 32T19 32Z"/>
 <path fill="none" stroke="#ec8d05" stroke-width="2.8" stroke-linecap="round" d="M37 2l.5 6M25 5l2 5M14 12l5 5M8 24l7 1M49 5l-2 5M60 12l-5 5M67 22l-7 3"/>
@@ -62,6 +68,14 @@ const srcset = (key) =>
   sizes[key].sizes.map((w) => src(key, w) + " " + w + "w").join(", ");
 const img = (key, alt, layout, priority = false) =>
   `<img width="${sizes[key].width}" height="${sizes[key].height}" src="${maxSrc(key)}" srcset="${srcset(key)}" sizes="${layout}" alt="${escape(alt)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'}>`;
+const editorialImg = (id, alt) => {
+  const wideKey = "selfie-wide-" + id;
+  const mobileTag = img("selfie-" + id, alt, "100vw");
+  if (!sizes[wideKey]) return mobileTag;
+  return `<picture><source media="(min-width: 711px)" srcset="${srcset(wideKey)}" sizes="100vw">${mobileTag}</picture>`;
+};
+const storyImg = (alt) =>
+  `<picture class="quote-photo"><source media="(max-aspect-ratio: 19/20)" srcset="${srcset("historia-movil")}" sizes="100vw" width="${sizes["historia-movil"].width}" height="${sizes["historia-movil"].height}">${img("historia-wide", alt, "(max-aspect-ratio: 16/9) 178vh, 100vw")}</picture>`;
 export function header(page) {
   return `<a href="#principal" class="skip">Saltar al contenido</a><header><div class="wrap bar">
 ${logo}
@@ -81,8 +95,29 @@ export function footer(page) {
     "Mi bolsa",
     `<p role="status"></p><div class="list"></div><p class="bag-help" hidden>Abre una pieza de tu bolsa para consultar disponibilidad, medidas y envío por WhatsApp.</p><a href="/catalogo/" class="text-link">Ver toda la colección ${icon("arrow")}</a>`,
   );
-  return `<footer id="contacto"><div class="wrap"><div class="footer-inner"><div>${logo}<p>Dibulla, La Guajira, Colombia</p></div><nav aria-label="Pie de página"><a href="/">Inicio</a>${nav(page)}</nav><div><a class="phone" href="${general}">${icon("whatsapp")} +57 321 836 8605</a><p>Consultas y pedidos por WhatsApp</p></div></div>
- <div class="row fine"><span>© Del Mar Artesanías</span><a href="#inicio">Volver arriba ${icon("arrow", "north")}</a></div></div></footer>
+  return `<footer id="contacto"><div class="wrap"><div class="footer-inner">
+ <nav class="footer-nav" aria-label="Pie de página"><a href="/">Inicio</a>${nav(page)}<a href="/#preguntas">Preguntas frecuentes</a></nav>
+ <div class="footer-follow">
+  <p class="footer-heading">Síguenos</p>
+  <div class="footer-social" role="group" aria-label="Redes sociales y contacto de Del Mar">
+   <a class="social-link social-whatsapp" href="${general}" data-social="whatsapp" aria-label="WhatsApp de Del Mar Artesanías" title="WhatsApp">${icon("whatsapp")}</a>
+   <a class="social-link social-facebook" href="#contacto" data-social="facebook" aria-label="Facebook de Del Mar Artesanías" title="Facebook">${icon("facebook")}</a>
+   <a class="social-link social-instagram" href="#contacto" data-social="instagram" aria-label="Instagram de Del Mar Artesanías" title="Instagram">${icon("instagram")}</a>
+  </div>
+ </div>
+ <div class="footer-address">
+  <p class="footer-heading">Origen</p>
+  <p class="footer-origin">Dibulla, La Guajira<br>Colombia<span class="footer-sub"><br>Artesanías Wayúu tejidas a mano</span></p>
+ </div>
+</div>
+<div class="row fine"><span>© Del Mar Artesanías</span><span class="footer-sub">Envíos a todo el país</span><a href="#inicio">Volver arriba ${icon("arrow", "north")}</a></div>
+<div class="footer-wordmark" data-wordmark aria-hidden="true">${mark}<span class="wordmark-text">${[..."DEL MAR"]
+    .map((ch, idx) =>
+      ch === " "
+        ? `<span class="wordmark-space">&nbsp;</span>`
+        : `<span class="wordmark-mask"><span class="wordmark-char" style="--char-i:${idx};--char-offset:${idx - 3}">${ch}</span></span>`,
+    )
+    .join("")}</span></div></div></footer>
  ${drawer("menu", "Menú", `<nav aria-label="Menú móvil"><a href="/">Inicio</a><a href="/#coleccion">Categorías</a>${nav(page)}<a href="/#preguntas">Preguntas frecuentes</a></nav>${contact}`)}
  ${bagDrawer}<div class="notice" role="status"></div>`;
 }
@@ -110,7 +145,7 @@ function cards(items, level = "h3") {
   return `<div class="grid">${items.map((p, i) => {
     const n = p.galleryOrder[0];
     const b = badgeText(p);
-    return `<article class="card" data-id="${p.id}"><a href="${p.path}"><div class="tile">${img(p.id + "-" + n, p.views[n - 1], "(max-width: 680px) 46vw, (max-width: 960px) 30vw, (max-width: 1640px) 22vw, 360px", level === "h2" && i < 2)}</div>${b ? `<span class="state-pill">${escape(b)}</span>` : ""}<${level}>${p.title}</${level}>${priceMarkup(p, "span")}</a>${save(p)}</article>`;
+    return `<article class="card" data-id="${escape(p.id)}"><a href="${escape(p.path)}"><div class="tile">${img(p.id + "-" + n, p.views[n - 1], "(max-width: 680px) 46vw, (max-width: 960px) 30vw, (max-width: 1640px) 22vw, 360px", level === "h2" && i < 2)}</div>${b ? `<span class="state-pill">${escape(b)}</span>` : ""}<${level}>${escape(p.title)}</${level}>${priceMarkup(p, "span")}</a>${save(p)}</article>`;
   }).join("")}</div>`;
 }
 const arrows = (label) =>
@@ -125,7 +160,7 @@ const arrows = (label) =>
     )
     .join("");
 const more = `<a class="text-link" href="/catalogo/">Ver toda la colección ${icon("arrow")}</a>`;
-export const home = () => cover({ img, icon, arrows, cards });
+export const home = () => cover({ img, editorialImg, storyImg, icon, arrows, cards, escape });
 export function collection() {
   const hasOffers = products.some((p) => effectivePrice(p).activeOffer);
   const categories = [
@@ -134,7 +169,7 @@ export function collection() {
     ...new Set(products.map((p) => p.category)),
   ];
   return `<section class="wrap catalog"><h1>La colección</h1><p>Artesanías hechas a mano en La Guajira. Precios en pesos colombianos.</p>
-<div class="filters js"><div class="tabs" role="group" aria-label="Categoría">${categories.map((category, i) => `<button type="button" aria-pressed="${!i}" data-category="${category}">${category}</button>`).join("")}</div>
+<div class="filters js"><div class="tabs" role="group" aria-label="Categoría">${categories.map((category, i) => `<button type="button" aria-pressed="${!i}" data-category="${escape(category)}">${escape(category)}</button>`).join("")}</div>
 ${search("filter", "Buscar piezas")}</div>
 <div class="row results js"><span role="status"></span><button class="reset" type="button" hidden>Quitar filtros ${icon("close")}</button></div>
 ${cards(products, "h2")}</section>`;
@@ -157,18 +192,18 @@ export function piece(p) {
   return `<div class="wrap detail"><a href="/catalogo/" class="back">${icon("arrow", "prev")} Colección</a>
 <div class="product">
 <div class="gallery"><div class="stage">
-${gallery.map(({ n, view }, i) => `<a href="${maxSrc(p.id + "-" + n)}" class="photo" ${i ? "hidden" : ""} aria-label="Ampliar foto ${i + 1}, ${view}">${img(p.id + "-" + n, view, "(max-width:760px) 92vw, 48vw", !i)}<span>${icon("zoom")}</span></a>`).join("")}
+${gallery.map(({ n, view }, i) => `<a href="${maxSrc(p.id + "-" + n)}" class="photo" ${i ? "hidden" : ""} aria-label="Ampliar foto ${i + 1}, ${escape(view)}">${img(p.id + "-" + n, view, "(max-width:760px) 92vw, 48vw", !i)}<span>${icon("zoom")}</span></a>`).join("")}
 ${p.views.length > 1 ? arrows("Foto") : ""}</div>
-${gallery.length > 1 ? `<div class="thumbs" role="group" aria-label="${variants ? "Elegir diseño para consultar" : "Imágenes de la pieza"}">${gallery.map(({ n, view }, i) => `<a href="${maxSrc(p.id + "-" + n)}" aria-label="Foto ${i + 1}, ${view}" aria-current="${!i}"><img src="${src(p.id + "-" + n, 176)}" alt="" width="58" height="68"></a>`).join("")}</div>` : ""}
-<p class="caption" aria-live="${variants ? "off" : "polite"}">${main.view}</p></div>
-<div class="info"><p class="location">${weave} ${p.category}</p>
+${gallery.length > 1 ? `<div class="thumbs" role="group" aria-label="${variants ? "Elegir diseño para consultar" : "Imágenes de la pieza"}">${gallery.map(({ n, view }, i) => `<a href="${maxSrc(p.id + "-" + n)}" aria-label="Foto ${i + 1}, ${escape(view)}" aria-current="${!i}"><img src="${src(p.id + "-" + n, 176)}" alt="" width="58" height="68"></a>`).join("")}</div>` : ""}
+<p class="caption" aria-live="${variants ? "off" : "polite"}">${escape(main.view)}</p></div>
+<div class="info"><p class="location">${weave} ${escape(p.category)}</p>
 ${b ? `<span class="state-pill">${escape(b)}</span>` : ""}
-<h1>${p.title}</h1>${priceMarkup(p, "p")}
+<h1>${escape(p.title)}</h1>${priceMarkup(p, "p")}
 
-${variants ? `<span class="choice-label" aria-live="polite" aria-atomic="true">Tu selección <strong>${main.view}</strong></span>` : ""}
-<div class="order"><a href="${message}" class="pill">${icon("whatsapp")} Consultar por WhatsApp</a>${save(p, true)}</div>
+${variants ? `<span class="choice-label" aria-live="polite" aria-atomic="true">Tu selección <strong>${escape(main.view)}</strong></span>` : ""}
+<div class="order"><a href="${escape(message)}" class="pill">${icon("whatsapp")} Consultar por WhatsApp</a>${save(p, true)}</div>
 <p class="note">Confirma las medidas, la disponibilidad y el envío con Del Mar en Dibulla, La Guajira.</p>
-<p>${p.desc}</p><p>${p.detail}</p>
+<p>${escape(p.desc)}</p><p>${escape(p.detail)}</p>
 <button type="button" class="share js">${icon("share")} Compartir pieza</button>
 ${p.id === "mini-mochila-artesanal-lujo-bordado-floral-perlas" ? '<a href="/#oficio" class="text-link">Ver detalles del bordado</a>' : ""}</div></div>
 <div class="row heading"><h2>Otras piezas</h2>${more}</div>${cards(
@@ -180,5 +215,5 @@ ${p.id === "mini-mochila-artesanal-lujo-bordado-floral-perlas" ? '<a href="/#ofi
       )
       .slice(0, 4),
   )}</div>
-<dialog id="zoom" aria-label="Foto ampliada">${closer}<div class="zoom-scroll"><button type="button" aria-label="Cambiar nivel de ampliación" aria-pressed="false"><img src="${src(p.id + "-" + main.n, 176)}" alt="${main.view}"></button></div>${p.views.length > 1 ? arrows("Foto") : ""}</dialog>`;
+<dialog id="zoom" aria-label="Foto ampliada">${closer}<div class="zoom-scroll"><button type="button" aria-label="Cambiar nivel de ampliación" aria-pressed="false"><img src="${src(p.id + "-" + main.n, 176)}" alt="${escape(main.view)}"></button></div>${p.views.length > 1 ? arrows("Foto") : ""}</dialog>`;
 }

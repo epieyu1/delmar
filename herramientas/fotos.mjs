@@ -21,7 +21,7 @@ mkdirSync("dist/img", { recursive: true });
 const metadata = {};
 const activeImages = new Set();
 
-async function prepare(file, name, widths, crop, quality = 84) {
+async function prepare(file, name, widths, crop, quality = 84, webp = {}) {
   const cached = previous[name];
   const fotosMtime = statSync("herramientas/fotos.mjs").mtimeMs;
   const sourceMtime = Math.max(statSync(file).mtimeMs, fotosMtime);
@@ -50,19 +50,34 @@ async function prepare(file, name, widths, crop, quality = 84) {
     }
     const image = sharp(file);
     if (crop) image.extract(crop);
-    await image.resize(w).webp({ quality }).toFile(out);
+    await image.resize(w).webp({ quality, ...webp }).toFile(out);
   }
 }
 
 for (const { pic } of slides) {
   const costaPath = "originales/costa/" + pic + ".png";
   if (existsSync(costaPath)) {
-    await prepare(costaPath, "pieza-" + pic, [240, 400, 660, 900], null, 83);
+    await prepare(costaPath, "pieza-" + pic, [240, 400, 660, 900, 1402], null, 83);
   }
 }
-for (const name of ["playa", "orilla"]) {
-  await prepare("originales/costa/" + name + ".jpeg", name, [340, 540, 860]);
-}
+
+// Fotografía única de Nuestra historia en alta definición (vertical 9:16 y panorámica 16:9 2K).
+await prepare(
+  "originales/costa/orilla-historia-vertical.png",
+  "historia-movil",
+  [540, 720, 1080, 1440],
+  null,
+  90,
+  { smartSubsample: true, effort: 5 },
+);
+await prepare(
+  "originales/costa/orilla-historia-panoramica.png",
+  "historia-wide",
+  [1024, 1440, 1920, 2560],
+  null,
+  90,
+  { smartSubsample: true, effort: 5 },
+);
 
 for (const p of products) {
   for (const [i, file] of p.photoFiles.entries()) {
@@ -76,36 +91,16 @@ for (const p of products) {
   if (existsSync(selfie) && !p.photoFiles.includes("selfie.png")) {
     await prepare(selfie, "selfie-" + p.id, [410, 720, 960]);
   }
-}
-
-await prepare("originales/fundadora.jpeg", "fundadora", [440, 740, 1100]);
-
-const floralProd =
-  products.find((p) => p.id === "mini-mochila-artesanal-lujo-bordado-floral-perlas") ||
-  products[0];
-const flowerFile = "originales/" + floralProd.id + "/" + floralProd.photoFiles[0];
-if (existsSync(flowerFile)) {
-  await prepare(
-    flowerFile,
-    "bordado",
-    [340, 430],
-    { left: 75, top: 228, width: 430, height: 473 },
-    90,
-  );
-  await prepare(
-    flowerFile,
-    "perlas",
-    [340, 455],
-    { left: 498, top: 465, width: 455, height: 500 },
-    90,
-  );
-  await prepare(
-    flowerFile,
-    "borlas",
-    [440, 780],
-    { left: 358, top: 764, width: 780, height: 820 },
-    90,
-  );
+  const selfieWide = "originales/" + p.id + "/selfie-horizontal.png";
+  if (existsSync(selfieWide)) {
+    await prepare(
+      selfieWide,
+      "selfie-wide-" + p.id,
+      [1024, 1440, 1920, 2560],
+      null,
+      85,
+    );
+  }
 }
 
 writeFileSync("herramientas/medidas.json", JSON.stringify(metadata));
