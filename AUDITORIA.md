@@ -1,5 +1,53 @@
 # Auditoría Gauntlet de Del Mar Artesanías
 
+## 28 de diciembre de 2026 · Carga multimedia, enlaces y SEO de la portada
+
+Rama `perf/carga-multimedia-20261228`. El propietario autorizó la rama y la vista previa. Producción y el panel administrativo siguen sin cambios. La [vista previa comprobada](https://delmar-4el40ty5l-alexander-restrepo-epieyus-projects.vercel.app/) corresponde a `4aa8632`, con identificador de Vercel `6602b49b7078`. Se verificaron sus 14 rutas del sitemap con respuesta 200, metadatos, canonical, JSON-LD, enlaces sociales y WhatsApp. Las 12 fichas identifican el producto en los datos estructurados. El archivo robots.txt enlaza el sitemap de producción.
+
+### Mediciones en producción anteriores a los cambios
+
+Prueba de laboratorio del 28 de diciembre en PageSpeed Insights sobre `delmar-eta.vercel.app`, revisión `98c068a`. No se dispone de muestra de usuarios reales de Chrome en el informe. Los valores de LCP representan el tiempo hasta que se muestra el contenido principal de cada vista.
+
+| Página | LCP móvil | LCP escritorio | Rendimiento móvil y escritorio | SEO |
+| --- | ---: | ---: | --- | --- |
+| [Inicio](https://pagespeed.web.dev/analysis/https-delmar-eta-vercel-app/8g260bkr5yfilcxf42f413?form_factor=mobile) | 1,29 s | 0,36 s | 99 y 100 | 100 |
+| [Colección](https://pagespeed.web.dev/analysis/https-delmar-eta-vercel-app-catalogo/v1n6ov2i3r9eufunnenapg?form_factor=mobile) | 1,28 s | 0,30 s | 100 y 100 | 100 |
+| [Mochilón Wayúu Kanaas](https://pagespeed.web.dev/analysis/https-delmar-eta-vercel-app-piezas-mochilon-wayuu-gran-capacidad-kanaas/y3orh7pk3a7oli4np54peq?form_factor=mobile) | 1,50 s | 0,35 s | 100 y 100 | 100 |
+
+Google registró 4.631 KiB en la portada móvil y 4.974 KiB en escritorio. El MP4 móvil ocupó unos 2.800 KiB. Se pedían las cuatro fotos editoriales, la fotografía de la historia y siluetas invisibles. La caché de multimedia duraba una hora. El índice de velocidad fue de 3,15 s en móvil y 0,81 s en escritorio. Los seis resultados tuvieron CLS 0 y TBT 0 ms.
+
+### Correcciones y comprobaciones
+
+- `src/site.js` y `src/site.css` priorizan las piezas visibles, preparan la siguiente antes de la transición automática y difieren las fotos de las secciones inferiores. La primera foto editorial se solicita al desplazarse o al entrar en la sección. El sitio mantiene las imágenes nativas con JavaScript desactivado. Con ahorro de datos o red declarada 3G o inferior, el póster permanece hasta la primera interacción. Se respeta la preferencia de movimiento reducido.
+- `src/portada.mjs` y `herramientas/fotos.mjs` ajustan los anchos y añaden 22 variantes a partir de los originales. Se decodificaron 277 WebP, con las 255 imágenes previas idénticas byte a byte. FFmpeg decodificó los ocho videos en las cuatro resoluciones previstas a 30 fps. Se verificaron VP9 con Opus y H.264 con AAC, reproducción de 16,2 s y metadatos iniciales en MP4. Se mantuvieron la codificación, los encuadres y las fuentes aprobadas.
+- `herramientas/activos.mjs` versiona las URL con la huella del contenido. En la vista previa se comprobó la caché inmutable de un año en CSS, JS y el póster móvil, con revalidación independiente del HTML. Se mantiene la misma URL cuando no cambian los bytes.
+- `src/ui.mjs` enlaza los dos perfiles facilitados por el propietario. «Ver detalles del bordado» amplía la foto seleccionada y devuelve el foco al enlace al cerrar. Se retiró de llms.txt la dirección inexistente `/#oficio`. El recorrido estático revisó 533 apariciones de enlaces en las 15 páginas, incluida la 404, sin enviar mensajes. Se confirmó el perfil de Facebook en el navegador. El enlace de Instagram coincide con el recibido, pero la comprobación en el navegador se interrumpió.
+- `npm run test:carga` verificó en Chrome sin caché 216.238 bytes de WebP en móvil de 390 × 844 con DPR 2, y 287.446 en escritorio de 1440 × 900 con DPR 1 durante el primer intervalo de 1,2 s tras la carga. Sin scroll se pidieron una y tres siluetas, respectivamente. La prueba de ahorro de datos no pidió video hasta la interacción. Se comprobó el avance de ambos carruseles, la historia y la ampliación de la segunda fotografía floral.
+
+### Comparación controlada de la portada
+
+La [comparación de Lighthouse](https://github.com/epieyu1/delmar/actions/runs/52332759814) ejecutó la portada de referencia y la versión optimizada en el mismo entorno de Chrome. Se usaron los mismos archivos multimedia para los tamaños existentes y las respectivas listas de tamaños. Estas mediciones usan WebM y el servidor de prueba, por lo que no se deben restar de las mediciones externas de Google sobre Vercel.
+
+Se tomaron cuatro pares por dispositivo, incluyendo la medición original y las [tres repeticiones con orden alternado](https://github.com/epieyu1/delmar/actions/runs/52333400342). Las cifras de tiempo son medianas de Lighthouse y el peso total incluye el video. Las cantidades en MB son decimales.
+
+| Métrica | Móvil anterior | Móvil optimizado | Escritorio anterior | Escritorio optimizado |
+| --- | ---: | ---: | ---: | ---: |
+| Transferencia total | 3,98 MB | 2,42 MB | 4,92 MB | 3,25 MB |
+| Imágenes, bytes transferidos | 1.775.771 | 217.353 | 1.958.932 | 289.004 |
+| Video, bytes transferidos | 2.118.474 | 2.118.474 | 2.875.827 | 2.875.827 |
+| LCP mediano | 1,878 s | 1,654 s | 1,165 s | 0,613 s |
+| Índice de velocidad mediano | 0,800 s | 0,789 s | 0,355 s | 0,232 s |
+
+La transferencia total cayó 39,1 % en móvil y 33,9 % en escritorio. El ahorro en imágenes fue de 87,8 % y 85,2 %. La primera comparación de escritorio dio 464 ms frente a 584 ms. En las siguientes tres, el original registró entre 1.105 y 1.226 ms y la rama entre 583 y 644 ms. En móvil, tres de los cuatro pares mejoraron. La variación y el tamaño de la muestra impiden extrapolar una mejora idéntica a cada visitante. El video sigue siendo el archivo más pesado en redes habituales. Los perfiles, tasas de codificación y encuadres se conservaron.
+
+### Evidencia y alcance del veredicto
+
+- La ejecución en el Mac quedó bloqueada al iniciar el servidor local. [GitHub Actions](https://github.com/epieyu1/delmar/actions/runs/52331304799) ejecutó `npm run gauntlet -- evidencia/multimedia` con el código de la vista previa y realizó la prueba de carga. El contraste de 12 referencias y 38 fotografías dio cero diferencias. Chrome superó 703 controles, 112 configuraciones, 13 estados de accesibilidad y 60 comprobaciones de contraste. Firefox y WebKit completaron las verificaciones de recorrido y reproducción. La comparación adicional del primer intento no encontró la fuente de la versión de referencia. Se corrigió el montaje de dependencias y se repitió por separado con éxito.
+- La compilación de pruebas `4f07ba4bd101` obtuvo rendimiento 99–100, SEO, accesibilidad y buenas prácticas 100 en las seis vistas. LCP máximo de 2,253 s en ficha móvil, CLS 0 y TBT 0 ms. Los valores corresponden a la compilación de laboratorio. La vista previa protegida de Vercel se compiló por separado. No se divulgó su acceso a PageSpeed.
+- La [verificación final](https://github.com/epieyu1/delmar/actions/runs/52333400342) recuperó los mismos archivos y contrastó la huella `0bd8d83756ec2d5ca9fb8ef8696424db7ae01b4fa48d0863e32d59ee1ad6c4cf`. El dictamen visual independiente dio 29/30. Identidad, jerarquía, composición, compra y adaptación a pantallas recibieron 5/5 y estados 4/5. Queda una observación P3 sobre el contraste del logotipo en la captura de página completa de 1440 px, legible en la vista inicial del mismo ancho. Sin hallazgos P0–P2. `npm run gauntlet:veredicto -- evidencia/multimedia` emitió **APROBADO**, código 0. El [archivo de evidencia](https://github.com/epieyu1/delmar/actions/runs/52333400342/artifacts/18066331874) incluye visual.json, veredicto.json, capturas, mediciones y resultados técnicos, con retención de 14 días.
+- Facebook respondió 200 con el nombre de la tienda en Dibulla. Instagram redirigió al inicio de sesión y devolvió 429 al verificador. Su URL permanece exactamente como fue entregada, sin confirmación del destino final.
+- Solo se autorizó la rama y la vista previa. La tienda pública permanece en la revisión anterior. Los trabajos temporales de medición se retiraron de la rama tras validar la evidencia. La prueba de red se puede repetir con `npm run build` y `npm run test:carga` en un entorno con Chrome y servidor local habilitados.
+
 ## 28 de diciembre de 2026 · Depuración de duplicados, retiro de `prueba*` en Syncro y cierre CI/CD · APROBADO
 
 Compilación `ede23e22bbe1`, ronda [limpieza-cicd-02](evidencia/limpieza-cicd-02/veredicto.json). Se verificaron todos los archivos e imágenes del repositorio por huella `SHA-256` (`0` duplicados activos fuera de las copias de compilación `src/ → dist/`), se retiraron los archivos residuales locales (`Del-Mar-Artesanias.zip` y `.DS_Store`) y se podaron de `herramientas/fotos.mjs` y `dist/img/` `12` recortes WebP antiguos sin referencia (`playa-*`, `orilla-340/540/860`, `bordado-*`, `perlas-*` y `borlas-*`), reduciendo las series compiladas de `58` a `53`.
