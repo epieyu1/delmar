@@ -277,17 +277,13 @@ function scheduleSlide(next, delay, advance) {
     clearTimeout(timer);
   };
 }
-const deferredSections = $$(".band-editorial, .band-quote, .band-best, .detail .grid");
+const deferredSections = $$(".band-quote, .band-best, .detail .grid");
 if (deferredSections.length) {
   const nearby = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
       const section = entry.target;
-      if (section.matches(".band-editorial")) {
-        loadImage($('[data-active="true"]', section));
-      } else {
-        $$("img", section).forEach((img) => { img.loading = "eager"; });
-      }
+      $$("img", section).forEach((img) => { img.loading = "eager"; });
       nearby.unobserve(section);
     }
   }, { rootMargin: "480px 0px" });
@@ -578,6 +574,12 @@ if (editorialRoot) {
   let cancelEditorial;
   let eFadeTimer = 0;
   let eVisible = false;
+  // Empezar al acercarse con el primer desplazamiento o al entrar directamente
+  // en la sección. En reposo la portada solo necesita las fotos visibles.
+  function prepareEditorial() {
+    loadImage(eSlides[eIndex]);
+  }
+  window.addEventListener("scroll", prepareEditorial, { once: true, passive: true });
   function showEditorial(next) {
     if (!eSlides.length) return;
     eIndex = (next + eSlides.length) % eSlides.length;
@@ -615,6 +617,7 @@ if (editorialRoot) {
   }
   new IntersectionObserver(
     ([entry]) => {
+      if (entry.isIntersecting) prepareEditorial();
       eVisible = entry.isIntersecting && entry.intersectionRatio >= 0.15;
       if (eVisible) startEditorial();
       else stopEditorial();
@@ -739,14 +742,16 @@ if (zoom) {
         select(i);
       }),
   );
+  let zoomTrigger;
   function openZoom(e) {
     e.preventDefault();
+    zoomTrigger = e.currentTarget;
     zoomImage();
     zoom.showModal();
   }
   for (const el of photos) el.onclick = openZoom;
   if (embroidery) embroidery.onclick = openZoom;
-  zoom.onclose = () => photos[index].focus({ preventScroll: true });
+  zoom.onclose = () => (zoomTrigger === embroidery ? embroidery : photos[index]).focus({ preventScroll: true });
   zoomBtn.onclick = (e) => {
     const expanded = zoomBtn.getAttribute("aria-pressed") !== "true";
     const rect = zoomBtn.getBoundingClientRect();

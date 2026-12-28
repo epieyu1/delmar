@@ -16,6 +16,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 6
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -30,6 +31,33 @@ jobs:
           npm run gauntlet -- evidencia/multimedia || status=$?
           if [ "$status" != 2 ]; then exit "$status"; fi
           echo "Pendiente de dictamen visual independiente"
+      - name: Comparar ambas portadas con la misma red local y Chrome
+        if: always()
+        run: |
+          set -e
+          mkdir -p evidencia/base/dist
+          git archive 98c068a8a11c68f2bc3d18550270c1d0b98c6927 src herramientas | tar -x -C evidencia/base
+          ln -s "$PWD/originales" evidencia/base/originales
+          ln -s "$PWD/dist/img" evidencia/base/dist/img
+          ln -s "$PWD/dist/video" evidencia/base/dist/video
+          (cd evidencia/base && node herramientas/build.mjs && node ../../pruebas/lighthouse.mjs ../base-lh) || echo "Comprobar resumen de referencia"
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          const report = {};
+          for(const [test,dir] of [["base","base-lh"],["rama","multimedia/lighthouse"]]) {
+            for(const mode of ["mobile","desktop"]) {
+              const html=fs.readFileSync("evidencia/"+dir+"/inicio-"+mode+".html","utf8");
+              const line=html.split("\n").find(s=>s.includes("window.__LIGHTHOUSE_JSON__ = {"));
+              const j=JSON.parse(line.slice(line.indexOf(" = {")+3,line.lastIndexOf("}")+1));
+              const a=j.audits, items=a["network-requests"].details.items;
+              const sum=type=>items.filter(i=>i.url.includes("/"+type+"/")).reduce((a,i)=>a+i.transferSize,0);
+              const result={test,mode,images:sum("img"),video:sum("video"),total:a["total-byte-weight"].numericValue,LCP:a["largest-contentful-paint"].numericValue,SI:a["speed-index"].numericValue,CLS:a["cumulative-layout-shift"].numericValue,resources:items.map(i=>new URL(i.url).pathname)};
+              report[test+mode]=result;
+              console.log("COMPARATIVA",JSON.stringify(result));
+            }
+          }
+          fs.writeFileSync("evidencia/multimedia/comparativa.json", JSON.stringify(report,null,2));
+          JS
       - name: Medición de red y carruseles
         if: always()
         run: npm run test:carga -- evidencia/multimedia
