@@ -2,6 +2,7 @@ import { webkit, firefox } from "playwright";
 import { serve } from "../herramientas/serve.mjs";
 import { products, phone } from "../src/catalogo.mjs";
 import fs from "node:fs";
+import { encuadres, inspeccionarEncuadre } from "./encuadre.mjs";
 const { server, url } = await serve();
 const dir = process.argv[2] || "evidencia/final";
 fs.mkdirSync(dir, { recursive: true });
@@ -14,7 +15,7 @@ try {
   for (const engine of [webkit, firefox]) {
     const b = await engine.launch({ headless: true });
     const name = engine.name();
-    const report = { name, version: b.version(), screens: [], journeys: [], videos: [] };
+    const report = { name, version: b.version(), screens: [], journeys: [], videos: [], encuadres: [] };
     results.engines.push(report);
     try {
       for (const [width, height] of [
@@ -71,6 +72,11 @@ try {
           );
         });
         await inspect("inicio");
+        const portraitReady = await page.locator("[data-story-media] img").evaluate(
+          (img) => !img.dataset.retried && img.srcset.includes("historia-wide-2560.webp"),
+        );
+        if (!portraitReady)
+          results.errors.push([name, width, "Se perdieron las resoluciones del retrato"]);
         if ([390, 1440].includes(width))
           await page.screenshot({
             path: dir + "/" + name + "-" + width + ".jpg",
@@ -120,8 +126,9 @@ try {
       }
       for (const [width, height, format, videoWidth, videoHeight] of [
         [390, 900, "movil", 576, 1024],
-        [768, 1024, "tableta", 768, 768],
-        [1440, 900, "escritorio", 1152, 648],
+        [768, 1024, "tableta", 1024, 1024],
+        [1440, 900, "laptop", 1440, 810],
+        [1920, 1080, "escritorio", 1920, 1080],
       ]) {
         const page = await b.newPage({
           viewport: { width, height },
@@ -146,10 +153,32 @@ try {
           await page.waitForFunction(() => document.querySelector(".landscape-video").paused);
           await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
           await page.waitForFunction(() => !document.querySelector(".landscape-video").paused);
-          const ok = state.source.endsWith(`atardecer-${format}.mp4`) &&
+          const ok = new RegExp(`atardecer-${format}\\.(mp4|webm)$`).test(state.source) &&
             state.width === videoWidth && state.height === videoHeight && state.muted;
           report.videos.push({ format, ...state, ok });
           if (!ok) results.errors.push([name, width, "video", state]);
+        } finally {
+          await page.close();
+        }
+      }
+      for (const [width, height, dpr, profile] of encuadres) {
+        const page = await b.newPage({
+          viewport: { width, height },
+          deviceScaleFactor: dpr,
+          reducedMotion: "no-preference",
+          locale: "es-CO",
+        });
+        try {
+          await page.goto(url);
+          await page.waitForFunction(() => {
+            const video = document.querySelector(".landscape-video");
+            return video.readyState >= 2 && !video.paused && video.currentTime > 0.05;
+          }, undefined, { timeout: 12000 });
+          await page.mouse.move(width * 0.8, height * 0.3);
+          const estado = await page.evaluate(inspeccionarEncuadre, profile);
+          report.encuadres.push({ width, height, dpr, profile, ...estado });
+          if (!estado.ok) results.errors.push([name, width, height, dpr, estado]);
+          await page.screenshot({ path: `${dir}/${name}-encuadre-${width}x${height}-dpr${dpr}.jpg` });
         } finally {
           await page.close();
         }
@@ -174,7 +203,7 @@ try {
   );
   if (
     results.errors.length ||
-    results.engines.some((r) => r.journeys.length !== 6 || r.videos.length !== 3) ||
+    results.engines.some((r) => r.journeys.length !== 6 || r.videos.length !== 4 || r.encuadres.length !== encuadres.length) ||
     results.engines.length !== 2
   )
     process.exitCode = 1;

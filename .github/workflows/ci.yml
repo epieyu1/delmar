@@ -18,7 +18,7 @@ jobs:
   gauntlet-ci:
     name: Validación Estática, Build y Gauntlet E2E
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
       SUPABASE_URL: ${{ vars.SUPABASE_URL || 'https://tjnzwqwystdsyleqrxcx.supabase.co' }}
       SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || 'sb_publishable_Yyrkn7N0Zu8PIWhYZqg-UQ_qX7XBLrj' }}
@@ -39,6 +39,9 @@ jobs:
 
       - name: Validar sintaxis, análisis estático (oxlint) y formato de configuración
         run: npm run lint && npm run format:check
+
+      - name: Auditar vulnerabilidades en dependencias (npm audit)
+        run: npm audit --audit-level=high
 
       - name: Sincronizar snapshot activo publicado en Syncro
         run: npm run build:sync

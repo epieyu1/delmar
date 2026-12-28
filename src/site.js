@@ -257,13 +257,24 @@ function carousel(root, change) {
 function heroVideo(hero, reducedMotion) {
   const video = $(".landscape-video", hero);
   const portrait = matchMedia("(max-width: 710px) and (max-aspect-ratio: 4/5)");
-  const tablet = matchMedia("(max-aspect-ratio: 4/3)");
+  const tablet = matchMedia("(max-aspect-ratio: 6/5)");
+  const laptop = matchMedia("(max-width: 1536px)");
+  const retina = matchMedia("(min-width: 1024px) and (min-resolution: 1.5dppx)");
+  let forceMp4 = video.canPlayType?.('video/webm; codecs="vp9,opus"') !== "probably";
   let unlocked = false;
   let visible = false;
   let ready = false;
   let resumeAt = 0;
+  const profile = () =>
+    portrait.matches
+      ? "movil"
+      : tablet.matches
+        ? "tableta"
+        : laptop.matches && !retina.matches
+          ? "laptop"
+          : "escritorio";
   const source = () =>
-    "/video/atardecer-" + (portrait.matches ? "movil" : tablet.matches ? "tableta" : "escritorio") + ".mp4";
+    "/video/atardecer-" + profile() + (forceMp4 ? ".mp4" : ".webm");
   function sync() {
     const wantsVideo = !reducedMotion.matches;
     if (!ready || !visible || !wantsVideo || document.hidden) {
@@ -301,6 +312,10 @@ function heroVideo(hero, reducedMotion) {
   });
   video.addEventListener("error", () => {
     video.removeAttribute("data-ready");
+    if (!forceMp4) {
+      forceMp4 = true;
+      sync();
+    }
   });
   function resizeVideo() {
     if (video.getAttribute("src") && video.getAttribute("src") !== source() && video.paused) {
@@ -313,6 +328,8 @@ function heroVideo(hero, reducedMotion) {
   }
   portrait.addEventListener("change", resizeVideo);
   tablet.addEventListener("change", resizeVideo);
+  laptop.addEventListener("change", resizeVideo);
+  retina.addEventListener("change", resizeVideo);
   reducedMotion.addEventListener("change", sync);
   document.addEventListener("visibilitychange", sync);
   new IntersectionObserver(([entry]) => {
@@ -726,38 +743,162 @@ function missing(el) {
 }
 document.addEventListener("error", (e) => missing(e.target), true);
 $$("img").forEach((img) => {
+  // WebKit puede indicar complete antes de elegir la fuente de una imagen diferida.
+  if (img.loading === "lazy" && !img.currentSrc) return;
   if (img.complete && !img.naturalWidth) missing(img);
 });
 {
   const story = $("#historia");
   const copy = $("[data-story-copy]");
   const media = $("[data-story-media]");
-  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (story && copy && media && !reduced) {
+  const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+  const portraitMode = window.matchMedia("(max-aspect-ratio: 19/20)");
+  if (story && copy && media) {
+    const photo = $(".quote-photo img", media) || $("img", media);
+    const caption = $(".quote-caption", media);
+    const title = $(".quote-title", copy);
+    let animated = false;
+    let currentP = -1;
+    let raf = 0;
+    let lastTs = 0;
     const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
-    const updateStory = () => {
+    const smooth = (v) => {
+      const t = clamp(v, 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+    const computeTarget = () => {
       const rect = story.getBoundingClientRect();
       const travel = Math.max(1, story.offsetHeight - window.innerHeight);
-      const p = clamp(-rect.top / travel, 0, 1);
-      const textOut = clamp((p - 0.12) / 0.38, 0, 1);
-      const mediaIn = clamp((p - 0.45) / 0.38, 0, 1);
-      copy.style.opacity = (1 - textOut).toFixed(3);
-      copy.style.transform = `translateY(${(-28 * textOut).toFixed(1)}px)`;
-      copy.style.pointerEvents = textOut > 0.85 ? "none" : "auto";
-      media.style.opacity = mediaIn.toFixed(3);
-      media.style.transform = `translateY(${((1 - mediaIn) * 28).toFixed(1)}px) scale(${(0.95 + 0.05 * mediaIn).toFixed(3)})`;
-      media.style.pointerEvents = mediaIn > 0.2 ? "auto" : "none";
+      return clamp(-rect.top / travel, 0, 1);
     };
-    let raf = 0;
+    const renderStory = (p) => {
+      const textOut = smooth((p - 0.06) / 0.38);
+      const photoIn = smooth((p - 0.18) / 0.52);
+      const captionIn = smooth((p - 0.32) / 0.46);
+      copy.style.opacity = (1 - textOut).toFixed(3);
+      title.style.transform = `translate3d(0, ${(-24 * textOut).toFixed(2)}px, 0)`;
+      copy.style.pointerEvents = textOut > 0.85 ? "none" : "auto";
+      media.style.opacity = photoIn.toFixed(3);
+      if (photo) {
+        photo.style.transform = `scale(${(1.045 - 0.045 * photoIn).toFixed(4)})`;
+      }
+      if (caption) {
+        caption.style.opacity = captionIn.toFixed(3);
+        caption.style.transform = `translate3d(0, ${((1 - captionIn) * 18).toFixed(2)}px, 0)`;
+      }
+      media.style.pointerEvents = photoIn > 0.2 ? "auto" : "none";
+    };
+    const stepStory = (ts) => {
+      raf = 0;
+      if (!animated) return;
+      const target = computeTarget();
+      const delta = Math.abs(target - currentP);
+      if (currentP < 0 || delta > 0.42 || delta < 0.0015) {
+        currentP = target;
+        lastTs = ts;
+        renderStory(currentP);
+        return;
+      }
+      const dt = lastTs ? Math.min(48, Math.max(8, ts - lastTs)) : 16;
+      lastTs = ts;
+      const alpha = 1 - Math.exp(-dt / 22);
+      currentP += (target - currentP) * alpha;
+      renderStory(currentP);
+      if (Math.abs(target - currentP) >= 0.0015) {
+        raf = requestAnimationFrame(stepStory);
+      }
+    };
     const onScroll = () => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = 0;
-        updateStory();
+      if (!animated || raf) return;
+      lastTs = 0;
+      raf = requestAnimationFrame(stepStory);
+    };
+    const adaptStory = () => {
+      story.removeAttribute("data-story-flow");
+      const headerBottom = Math.max(
+        0,
+        $("header")?.getBoundingClientRect().bottom || 0,
+      );
+      const stageH = Math.max(240, window.innerHeight - headerBottom);
+      const capH = caption ? caption.offsetHeight : 0;
+      const titleH = title ? title.offsetHeight : 0;
+      const fits =
+        titleH <= stageH * 0.92 &&
+        (portraitMode.matches ? capH <= stageH * 0.56 : capH <= stageH * 0.92);
+      story.toggleAttribute("data-story-flow", !fits);
+      const next = motion.matches && fits;
+      if (animated !== next) {
+        animated = next;
+        story.toggleAttribute("data-story-motion", animated);
+        if (animated) {
+          currentP = -1;
+          window.addEventListener("scroll", onScroll, { passive: true });
+        } else {
+          if (raf) cancelAnimationFrame(raf);
+          raf = 0;
+          window.removeEventListener("scroll", onScroll);
+          for (const el of [copy, title, media, photo, caption]) {
+            if (el) {
+              el.style.opacity = el.style.transform = el.style.pointerEvents = "";
+            }
+          }
+        }
+      }
+      if (animated) {
+        currentP = computeTarget();
+        renderStory(currentP);
+      }
+    };
+    adaptStory();
+    if (caption) new ResizeObserver(adaptStory).observe(caption);
+    motion.addEventListener("change", adaptStory);
+    portraitMode.addEventListener("change", adaptStory);
+    window.addEventListener("resize", adaptStory, { passive: true });
+  }
+}
+{
+  const footerEl = $("footer");
+  const wordmark = $("[data-wordmark]", footerEl);
+  const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+  if (footerEl && wordmark) {
+    let footerInView = false;
+    let footerRaf = 0;
+    const clamp01 = (v) => Math.min(1, Math.max(0, v));
+    const updateFooterTide = () => {
+      if (!motion.matches || !footerInView) {
+        wordmark.style.removeProperty("--tide");
+        return;
+      }
+      const rect = footerEl.getBoundingClientRect();
+      const progress = clamp01((rect.bottom - window.innerHeight) / Math.max(1, rect.height));
+      wordmark.style.setProperty("--tide", progress.toFixed(3));
+    };
+    const onFooterScroll = () => {
+      if (footerRaf || !footerInView) return;
+      footerRaf = requestAnimationFrame(() => {
+        footerRaf = 0;
+        updateFooterTide();
       });
     };
-    updateStory();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
+    new IntersectionObserver(
+      ([entry]) => {
+        footerInView = entry.isIntersecting;
+        if (entry.isIntersecting && motion.matches) {
+          footerEl.classList.add("is-visible");
+          updateFooterTide();
+          window.addEventListener("scroll", onFooterScroll, { passive: true });
+        } else {
+          window.removeEventListener("scroll", onFooterScroll);
+          if (!entry.isIntersecting) wordmark.style.removeProperty("--tide");
+        }
+      },
+      { threshold: [0, 0.12] },
+    ).observe(footerEl);
+    motion.addEventListener("change", () => {
+      if (!motion.matches) {
+        footerEl.classList.remove("is-visible");
+        wordmark.style.removeProperty("--tide");
+      }
+    });
   }
 }

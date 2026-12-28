@@ -6,21 +6,46 @@ import origin from "./origen.mjs";
 
 const sha = (buf) => createHash("sha256").update(buf).digest("hex");
 
-async function get(url, options = {}) {
-  const r = await fetch(url, {
-    ...options,
-    signal: AbortSignal.timeout(20000),
-  });
-  if (!r.ok) throw Error(r.status + " " + url);
-  return r;
+async function getJson(url, options = {}) {
+  let lastErr;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const r = await fetch(url, {
+        ...options,
+        signal: AbortSignal.timeout(30000),
+      });
+      if (!r.ok) throw Error(r.status + " " + url);
+      return await r.json();
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 3) await new Promise((res) => setTimeout(res, 600 * attempt));
+    }
+  }
+  throw lastErr;
 }
 
-const snapshots = await (
-  await get(
-    `${origin.url}/rest/v1/publish_snapshots?select=id,version_number,payload&limit=1`,
-    { headers: { apikey: origin.apikey } },
-  )
-).json();
+async function getBytes(url, options = {}) {
+  let lastErr;
+  for (let attempt = 1; attempt <= 3; attempt++) {
+    try {
+      const r = await fetch(url, {
+        ...options,
+        signal: AbortSignal.timeout(60000),
+      });
+      if (!r.ok) throw Error(r.status + " " + url);
+      return new Uint8Array(await r.arrayBuffer());
+    } catch (err) {
+      lastErr = err;
+      if (attempt < 3) await new Promise((res) => setTimeout(res, 600 * attempt));
+    }
+  }
+  throw lastErr;
+}
+
+const snapshots = await getJson(
+  `${origin.url}/rest/v1/publish_snapshots?select=id,version_number,payload&limit=1`,
+  { headers: { apikey: origin.apikey } },
+);
 
 if (!Array.isArray(snapshots) || snapshots.length === 0) {
   throw Error("No hay snapshot publicado accesible.");
@@ -31,21 +56,32 @@ const payload = snap.payload || {};
 const remoteProducts = (payload.products || []).filter(
   (p) => p.status !== "borrador" && p.status !== "archivado",
 );
-const remoteImages = payload.product_images || [];
+const activeProductIds = new Set(remoteProducts.map((p) => p.id));
+const remoteImages = (payload.product_images || []).filter((img) =>
+  activeProductIds.has(img.product_id),
+);
 
-const results = [];
-for (const img of remoteImages) {
-  const file = `${img.product_id}/${path.basename(img.storage_path)}`;
-  const url = `${origin.url}/storage/v1/object/public/productos/${img.storage_path}`;
-  const remoteHash = sha(new Uint8Array(await (await get(url)).arrayBuffer()));
-  const localHash = sha(readFileSync(path.join("originales", file)));
-  results.push({
-    file,
-    local: localHash,
-    remote: remoteHash,
-    ok: remoteHash === localHash && (!img.sha256_hash || remoteHash === img.sha256_hash),
-  });
+const results = Array.from({ length: remoteImages.length });
+let cursor = 0;
+async function worker() {
+  while (cursor < remoteImages.length) {
+    const idx = cursor++;
+    const img = remoteImages[idx];
+    const file = `${img.product_id}/${path.basename(img.storage_path)}`;
+    const url = `${origin.url}/storage/v1/object/public/productos/${img.storage_path}`;
+    const remoteHash = sha(await getBytes(url));
+    const localHash = sha(readFileSync(path.join("originales", file)));
+    results[idx] = {
+      file,
+      local: localHash,
+      remote: remoteHash,
+      ok:
+        remoteHash === localHash &&
+        (!img.sha256_hash || remoteHash === img.sha256_hash),
+    };
+  }
 }
+await Promise.all(Array.from({ length: 6 }, () => worker()));
 
 const expectedIds = expected.map((p) => p.id).sort();
 const remoteIds = remoteProducts.map((p) => p.id).sort();

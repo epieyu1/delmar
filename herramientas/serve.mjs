@@ -12,6 +12,7 @@ const types = {
   ".woff2": "font/woff2",
   ".webp": "image/webp",
   ".mp4": "video/mp4",
+  ".webm": "video/webm",
   ".txt": "text/plain",
   ".xml": "application/xml",
 };
@@ -38,7 +39,7 @@ export function serve(port = 0) {
       if (type.startsWith("image") || type.startsWith("font") || type.startsWith("video"))
         res.setHeader("Cache-Control", "public, max-age=86400");
       let body = fs.readFileSync(path);
-      if (type === "video/mp4") {
+      if (type.startsWith("video/")) {
         res.setHeader("Accept-Ranges", "bytes");
         const total = body.length;
         if (req.headers.range) {

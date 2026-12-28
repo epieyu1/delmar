@@ -59,6 +59,8 @@ if (isHttpsTarget) {
     "x-frame-options",
     "referrer-policy",
     "permissions-policy",
+    "cross-origin-opener-policy",
+    "content-security-policy",
   ]) {
     record(
       `Cabecera de seguridad ${header}`,

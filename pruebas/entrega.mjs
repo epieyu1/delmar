@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
+import { encuadres } from "./encuadre.mjs";
 
 const read = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 const write = (file, result) =>
@@ -73,6 +74,7 @@ function verdict(directory) {
       ), "Suite Chrome incompleta o con fallos");
     for (const name of [
       "matriz completa",
+      ...encuadres.map(([w, h, dpr]) => `encuadre ${w}x${h} @${dpr}`),
       "bolsa conserva diseño",
       "bolsa conserva foto",
       "bolsa abre selección correcta",
@@ -119,10 +121,14 @@ function verdict(directory) {
       require(engine?.screens?.length === 18 &&
         engine.screens.every((s) => s.issues?.length === 0) &&
         new Set(engine.journeys).size === 6, "Recorrido incompleto en " + name);
-      require(engine?.videos?.length === 3 &&
-        ["movil", "tableta", "escritorio"].every((format) =>
+      require(engine?.videos?.length === 4 &&
+        ["movil", "tableta", "laptop", "escritorio"].every((format) =>
           engine.videos.some((v) => v.format === format && v.ok === true)),
         "Reproducción de video incompleta en " + name);
+      require(engine?.encuadres?.length === encuadres.length &&
+        encuadres.every(([width, height, dpr, profile]) => engine.encuadres.some((e) =>
+          e.width === width && e.height === height && e.dpr === dpr && e.profile === profile && e.ok === true)),
+        "Encuadre panorámico incompleto en " + name);
     }
   }
 
@@ -208,6 +214,9 @@ function verdict(directory) {
   }
   for (const file of [
     "1440-inicio.jpg",
+    "1920-inicio.jpg",
+    "1440-editorial.jpg",
+    "1920-editorial.jpg",
     "390-inicio.jpg",
     "768-inicio.jpg",
     "1440-pagina.jpg",
