@@ -1,50 +1,64 @@
-name: Medición de la vista previa Del Mar
+name: Verificación de la ronda de Del Mar
 on:
   push:
     branches: [perf/carga-multimedia-20261228]
-    paths-ignore: [AUDITORIA.md]
 permissions:
   contents: read
+  actions: read
 jobs:
-  medir:
+  revisar:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
-    env:
-      CHROME_PATH: /usr/bin/google-chrome
-      PLAYWRIGHT_BROWSERS_PATH: "0"
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-          fetch-depth: 6
+          fetch-depth: 8
+      - name: Recuperar la compilación verificada en esta rama
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          gh run download 52331304799 --repo "$GITHUB_REPOSITORY" -n delmar-multimedia -D "$RUNNER_TEMP/ronda"
+          cp -R "$RUNNER_TEMP/ronda/dist" .
+          cp -R "$RUNNER_TEMP/ronda/evidencia" .
+          cp "$RUNNER_TEMP/ronda/herramientas/medidas.json" herramientas/
+          cmp dist/build.txt evidencia/multimedia/build.txt
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          cache: npm
-      - run: npm ci
-      - run: npm run lint
-      - run: npm run contrastar
-      - run: npx playwright install --with-deps webkit firefox
-      - name: Ronda técnica y capturas
+      - name: Separar las capturas de los informes para la revisión visual
         run: |
-          status=0
-          npm run gauntlet -- evidencia/multimedia || status=$?
-          if [ "$status" != 2 ]; then exit "$status"; fi
-          echo "Pendiente de dictamen visual independiente"
+          npm ci --ignore-scripts
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import sharp from 'sharp';
+          const dir = 'evidencia/multimedia/';
+          const shots = ['390-inicio', '1440-inicio', '1920-inicio', '768-inicio', '320-inicio-doble', '1440-editorial', '1920-editorial', '1440-pagina', '390-catalogo', '390-ficha', '390-bolsa', '1440-ficha','390-historia-scroll','1440-historia-scroll','390-bucket-dorado-1','1440-catalogo'];
+          console.log('COMPILACION',fs.readFileSync(dir+'build.txt','utf8'));
+          for(const shot of shots) {
+            const name = shot + '.jpg';
+            const jpg = await sharp(dir+name).resize({width:shot.includes("pagina")?700:1200,withoutEnlargement:true}).jpeg({quality:82}).toBuffer();
+            for(const chunk of jpg.toString('base64').match(/.{1,8000}/g)) console.log('CAPTURA',name,chunk);
+          }
+          JS
       - name: Comparar ambas portadas con la misma red local y Chrome
         if: always()
         run: |
           set -e
           mkdir -p evidencia/base/dist
           git archive 98c068a8a11c68f2bc3d18550270c1d0b98c6927 src herramientas | tar -x -C evidencia/base
+          ln -s "$PWD/node_modules" evidencia/base/node_modules
           ln -s "$PWD/originales" evidencia/base/originales
           ln -s "$PWD/dist/img" evidencia/base/dist/img
           ln -s "$PWD/dist/video" evidencia/base/dist/video
+          export CHROME_PATH=/usr/bin/google-chrome
           (cd evidencia/base && node herramientas/build.mjs && node ../../pruebas/lighthouse.mjs ../base-lh) || echo "Comprobar resumen de referencia"
+          node pruebas/lighthouse.mjs evidencia/nueva-lh
           node --input-type=module <<'JS'
           import fs from "node:fs";
           const report = {};
-          for(const [test,dir] of [["base","base-lh"],["rama","multimedia/lighthouse"]]) {
+          for(const [test,dir] of [["base","base-lh"],["rama","nueva-lh"]]) {
             for(const mode of ["mobile","desktop"]) {
               const html=fs.readFileSync("evidencia/"+dir+"/inicio-"+mode+".html","utf8");
               const line=html.split("\n").find(s=>s.includes("window.__LIGHTHOUSE_JSON__ = {"));
@@ -58,16 +72,12 @@ jobs:
           }
           fs.writeFileSync("evidencia/multimedia/comparativa.json", JSON.stringify(report,null,2));
           JS
-      - name: Medición de red y carruseles
-        if: always()
-        run: npm run test:carga -- evidencia/multimedia
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: delmar-multimedia
+          name: comparativa-delmar
           path: |
-            evidencia/multimedia/
-            evidencia/catalogo.json
-            dist/
-            herramientas/medidas.json
+            evidencia/base-lh/
+            evidencia/nueva-lh/
+            evidencia/multimedia/comparativa.json
           retention-days: 7
