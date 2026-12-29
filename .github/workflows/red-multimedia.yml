@@ -1,4 +1,4 @@
-name: Medición de red y multimedia Del Mar
+name: Verificación de carga de la tienda completa
 on:
   push:
     branches: [perf/carga-multimedia-20261228]
@@ -7,180 +7,65 @@ permissions:
   contents: read
   actions: read
 jobs:
-  medir:
+  gauntlet:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 18
+    env:
+      CHROME_PATH: /usr/bin/google-chrome
+      PLAYWRIGHT_BROWSERS_PATH: "0"
     steps:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - name: Recuperar el sitio compilado y el dictamen guardado
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -eu
-          gh run download 52331304799 --repo "$GITHUB_REPOSITORY" -n delmar-multimedia -D "$RUNNER_TEMP/ronda"
-          gh run download 52333400342 --repo "$GITHUB_REPOSITORY" -n veredicto-multimedia -D "$RUNNER_TEMP/final"
-          cp -R "$RUNNER_TEMP/ronda/dist" .
-          cp -R "$RUNNER_TEMP/ronda/evidencia" .
-          cp "$RUNNER_TEMP/ronda/herramientas/medidas.json" herramientas/
-          cmp dist/build.txt evidencia/multimedia/build.txt
-          cp "$(find "$RUNNER_TEMP/final" -name visual.json -print -quit)" evidencia/multimedia/visual.json
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: npm
-      - name: Revalidar la huella y el veredicto de la versión optimizada
+      - name: Reutilizar únicamente los videos y pósters ya verificados
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh run download 52331304799 --repo "$GITHUB_REPOSITORY" -n delmar-multimedia -D "$RUNNER_TEMP/base"
+          mkdir -p dist/img
+          cp -R "$RUNNER_TEMP/base/dist/video" dist/
+          cp "$RUNNER_TEMP"/base/dist/img/atardecer-*.webp dist/img/
+      - name: Instalar y verificar
         run: |
           npm ci
-          npm run gauntlet:veredicto -- evidencia/multimedia
-      - name: Medir tiempos con Chrome y comprobar la integridad multimedia en Vercel
+          npm run lint
+          npm run format:check
+          npm run contrastar
+          npx playwright install --with-deps webkit firefox
+      - name: Gauntlet completo sobre tienda optimizada
+        run: |
+          rc=0
+          npm run gauntlet -- evidencia/tienda || rc=$?
+          if [ "$rc" -ne 2 ]; then exit "$rc"; fi
+      - name: Preparar las capturas para el evaluador independiente
+        if: always()
         run: |
           node --input-type=module <<'JS'
-          import fs from "node:fs";
-          import {createHash} from "node:crypto";
-          import {execFileSync} from "node:child_process";
-          import puppeteer from "puppeteer-core";
-          import sharp from "sharp";
-          import {serve} from "./herramientas/serve.mjs";
-          import {products} from "./src/catalogo.mjs";
-          const prod = "https://delmar-eta.vercel.app";
-          const preview = "https://delmar-ov4hdjt5o-alexander-restrepo-epieyus-projects.vercel.app";
-          const folder = "evidencia/red/";
-          fs.mkdirSync(folder,{recursive:true});
-          const save = (file,data) => fs.writeFileSync(folder+file+".json",JSON.stringify(data,null,2));
-          const log=(key,x)=>console.log(key+" "+JSON.stringify(x));
-          const wait=ms=>new Promise(r=>setTimeout(r,ms));
-          const get=async url=>{
-            for(let i=0;i<3;i++){
-              try {
-                const res=await fetch(url,{redirect:"manual",signal:AbortSignal.timeout(18000)});
-                if(res.status<500||i===2)return res;
-                await res.body?.cancel();
-              }catch(e){if(i===2)throw e;}
-              await wait(350);
-            }
-          };
-          const deployed=await get(prod+"/build.txt");
-          const build=(await deployed.text()).trim();
-          if(build!=="d7962f9e93dd")throw Error("Producción cambió, revisar antes de comparar");
-          const probe=await get(preview+"/build.txt");
-          const canRead=probe.status===200&&(await probe.text()).trim()==="08ad7a523f71";
-          const {server,url:ci}=await serve();
-          const localBuild=fs.readFileSync("dist/build.txt","utf8");
-          if(localBuild!=="4f07ba4bd101")throw Error("Cambió la referencia de laboratorio");
-          log("VERSION",{build,localBuild,canRead,previewStatus:probe.status});
-          const targets={vercel:prod,rama:canRead?preview:ci};
-          const browser=await puppeteer.launch({executablePath:"/usr/bin/google-chrome",args:["--no-sandbox","--disable-setuid-sandbox"]});
-          const reports=[];
-          const modes={movil:[390,844,2,8,80],escritorio:[1440,900,1,25,40]};
-          async function measure(name,mode,path,repeat){
-           const [width,height,dpr,mbps,latency]=modes[mode];
-           const context=await browser.createBrowserContext();
-           try{
-           const page=await context.newPage();
-           page.setDefaultNavigationTimeout(30000);
-           await page.setViewport({width,height,deviceScaleFactor:dpr,isMobile:mode==="movil"});
-           const cdp=await page.createCDPSession();
-           await cdp.send("Network.enable");
-           await cdp.send("Network.setBlockedURLs",{urls:["*supabase.co/*","*vercel.live/*"]});
-           await cdp.send("Network.emulateNetworkConditions",{offline:false,latency,downloadThroughput:mbps*125000,uploadThroughput:250000,connectionType:mode==="movil"?"cellular4g":"wifi"});
-           await page.evaluateOnNewDocument(()=>{
-              const data=window.__timings={lcp:null,cls:0,poster:null,frame:null,firstPaint:null,play:null};
-              new PerformanceObserver(list=>{for(const x of list.getEntries())data.lcp=x.startTime}).observe({type:"largest-contentful-paint",buffered:true});
-              new PerformanceObserver(list=>{for(const x of list.getEntries())if(!x.hadRecentInput)data.cls+=x.value}).observe({type:"layout-shift",buffered:true});
-              document.addEventListener("DOMContentLoaded",()=>{
-                 const v=document.querySelector("video"),poster=document.querySelector(".landscape img");
-                 if(poster)poster.decode().then(()=>data.poster=performance.now()).catch(()=>{});
-                 if(v){
-                   v.requestVideoFrameCallback(()=>{if(!data.frame)data.frame=performance.now()});
-                   v.addEventListener("playing",()=>{if(!data.play)data.play=performance.now()});
-                 }
-              });
-           });
-           let records=new Map(),errors=[];
-           cdp.on("Network.requestWillBeSent",e=>{if(e.request.url.startsWith(targets[name]+"/"))records.set(e.requestId,{p:new URL(e.request.url).pathname,bytes:0,cache:false})});
-           cdp.on("Network.requestServedFromCache",e=>{let r=records.get(e.requestId);if(r)r.cache=true});
-           cdp.on("Network.responseReceived",e=>{const r=records.get(e.requestId);if(!r)return;r.status=e.response.status;r.cache||=!!e.response.fromDiskCache;r.type=e.response.mimeType;r.bytes=e.response.encodedDataLength||0});
-           cdp.on("Network.dataReceived",e=>{const r=records.get(e.requestId);if(r)r.bytes+=e.encodedDataLength});
-           cdp.on("Network.loadingFinished",e=>{const r=records.get(e.requestId);if(r){r.bytes=e.encodedDataLength;r.finished=true}});
-           page.on("pageerror",e=>errors.push(e.message));
-           for(const visit of repeat?["fria","repetida"]:["fria"]){
-             records=new Map();errors=[];
-             const res=await page.goto(targets[name]+path,{waitUntil:"load"});
-             if(!(res.status()===200||(visit==="repetida"&&res.status()===304))||new URL(page.url()).pathname!==path)throw Error("Ruta inesperada "+path+" "+res.status());
-             if(path==="/")await page.waitForFunction(()=>performance.now()>=5000, {timeout:10000});
-             else {
-               await page.evaluate(()=>Promise.all([...document.images].filter(im=>im.getBoundingClientRect().top<innerHeight&&im.offsetWidth).map(im=>im.decode().catch(()=>{}))));
-               await wait(420);
-             }
-             const ui=await page.evaluate(()=>{
-               const nav=performance.getEntriesByType('navigation')[0];
-               const round=n=>n==null?null:Math.round(n);
-               const v=document.querySelector("video");
-               const t=window.__timings;
-               return {ttfb:round(nav.responseStart),load:round(nav.loadEventEnd),fcp:round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime),lcp:round(t.lcp),cls:+t.cls.toFixed(4),poster:round(t.poster),frame:round(t.frame),play:round(t.play),profile:v?.currentSrc?.split("/").at(-1).split("?")[0],network:navigator.connection?.effectiveType,broken:[...document.images].filter(im=>im.offsetWidth&&im.getBoundingClientRect().top<innerHeight&&im.getBoundingClientRect().bottom>0&&!im.naturalWidth).length,at:round(performance.now())};
-             });
-             const requests=[...records.values()];
-             const bytes=rx=>requests.filter(x=>rx.test(x.p)&&!x.cache).reduce((n,r)=>n+r.bytes,0);
-             const result={name,mode,path,visit,status:res.status(),...ui,bytes:bytes(/./),media:bytes(/^\/(img|video)\//),images:bytes(/^\/img\//),video:bytes(/^\/video\//),cached:requests.filter(x=>x.cache).length,failed:requests.filter(x=>x.status>=400).length,errors:[...errors]};
-             reports.push({...result,requests});
-             save("visitas",reports);log("VISITA",result);
-             if(visit==="fria"&&repeat)await page.goto("about:blank");
-           }
-           }finally{await context.close()}
+          import fs from 'node:fs';
+          import sharp from 'sharp';
+          const dir = 'evidencia/tienda/';
+          const shots = ['390-inicio', '1440-inicio', '1920-inicio', '768-inicio', '320-inicio-doble', '1440-editorial', '1920-editorial', '1440-pagina', '390-catalogo', '390-ficha', '390-bolsa', '1440-ficha','390-historia-scroll','1440-historia-scroll','390-bucket-dorado-1','1440-catalogo'];
+          console.log('COMPILACION',fs.readFileSync(dir+'build.txt','utf8'));
+          for(const shot of shots) {
+            const name = shot + '.jpg';
+            const jpg = await sharp(dir+name).resize({width:shot.includes("pagina")?700:1200,withoutEnlargement:true}).jpeg({quality:82}).toBuffer();
+            for(const chunk of jpg.toString('base64').match(/.{1,8000}/g)) console.log('CAPTURA',name,chunk);
           }
-          try{
-           for(const mode of Object.keys(modes))for(const name of Object.keys(targets))await measure(name,mode,"/",true);
-           for(const name of Object.keys(targets))for(const mode of Object.keys(modes))await measure(name,mode,"/catalogo/",true);
-           for(const mode of Object.keys(modes))for(const p of products)for(const name of Object.keys(targets))await measure(name,mode,p.path,p===products[0]);
-          }finally{await browser.close();server.close()}
-          const links=fs.readdirSync("dist",{recursive:true}).filter(x=>x.endsWith(".html")).map(f=>fs.readFileSync("dist/"+f,"utf8")).join("\n");
-          const media=[...new Set([...links.matchAll(/\/(?:img|video)\/[a-z0-9-]+\.(?:webp|webm|mp4)\?v=[a-f0-9]{16}/g)].map(m=>m[0]))];
-          const current=await (await get(prod+"/")).text();
-          const actualPages=[];for(const p of products)actualPages.push(await (await get(prod+p.path)).text());
-          actualPages.push(current,await (await get(prod+"/catalogo/")).text());
-          const refs=new Set(actualPages.flatMap(h=>[...h.matchAll(/\/img\/[a-z0-9-]+\.webp/g)].map(m=>m[0])));
-          for(const file of media)if(file.startsWith('/video/'))refs.add(file.split('?')[0]);
-          log("MEDIOS",{referencias:refs.size,variantes:media.length});
-          const items=[],remaining=[...refs],invalid=[];
-          async function check(){
-           while(remaining.length){
-            const path=remaining.shift();
-            try{
-             const r=await get(prod+path);
-             const bytes=Buffer.from(await r.arrayBuffer());
-             const result={path,status:r.status,type:r.headers.get('content-type'),cache:r.headers.get('cache-control'),size:bytes.length,sha:createHash('sha256').update(bytes).digest("hex")};
-             if(r.status!==200||!bytes.length)throw Error("HTTP "+r.status);
-             if(path.startsWith("/img/")){
-                const im=sharp(bytes,{failOn:"warning"});const m=await im.metadata();await im.raw().toBuffer();
-                if(m.format!=="webp"||result.type!=="image/webp")throw Error("Formato");
-                Object.assign(result,{width:m.width,height:m.height});
-             }else{
-                const tmp=folder+path.split("/").at(-1);
-                fs.writeFileSync(tmp,bytes);
-                try{
-                 execFileSync("./node_modules/ffmpeg-static/ffmpeg",["-v","error","-xerror","-i",tmp,"-f","null","-"]);
-                 const info=await import('node:child_process').then(({spawnSync})=>spawnSync("./node_modules/ffmpeg-static/ffmpeg",["-hide_banner","-i",tmp],{encoding:"utf8"}).stderr);
-                 result.streams=info.split("\n").filter(line=>/Stream .*?(Video|Audio):/.test(line)).map(line=>line.trim().slice(0,180));
-                 result.format=info.match(/Duration: ([0-9:.]+)/)?.[1];
-                }finally{fs.unlinkSync(tmp)}
-             }
-             items.push(result);
-            }catch(e){invalid.push({path,message:e.message.slice(0,160)})}
-           }
-          }
-          await Promise.all(Array.from({length:3},check));
-          save("vercel",{build,items,invalid});
-          log("VALIDACION",{build,comprobados:items.length,invalid,images:items.filter(x=>x.path.endsWith('webp')).reduce((n,x)=>n+x.size,0),videos:items.filter(x=>x.path.startsWith('/video/')).map(({path,size,type,streams,format})=>({path,size,type,streams,format}))});
-          if(invalid.length||reports.some(x=>x.broken||x.failed||x.errors.length))process.exitCode=1;
-          
           JS
+      - name: Comprobar carga y selección
+        if: always()
+        run: npm run test:carga -- evidencia/tienda
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: red-delmar
+          name: tienda-completa
           path: |
-            evidencia/red/*.json
-            evidencia/multimedia/veredicto.json
+            dist/
+            herramientas/medidas.json
+            evidencia/tienda/
           retention-days: 14

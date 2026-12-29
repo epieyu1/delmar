@@ -89,6 +89,21 @@ try {
         ),
         href,
       );
+    downloads.clear();
+    await page.goto(url + "/catalogo/");
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll(".catalog .tile img")].every((img) => {
+        const box = img.parentElement.getBoundingClientRect();
+        return box.top >= innerHeight || (img.complete && img.naturalWidth > 0);
+      }),
+    );
+    const firstCards = [...downloads].filter((p) => p.endsWith(".webp"));
+    assert.ok(firstCards.length > 0 && firstCards.length < products.length);
+    result.catalogImages = firstCards.length;
+    await page.evaluate(() => document.querySelector(".catalog .card:last-child")
+      .scrollIntoView({ behavior: "instant" }));
+    await page.waitForFunction(() =>
+      document.querySelector(".catalog .card:last-child img").naturalWidth > 0);
     await page.goto(
       url +
         products.find((p) => p.id.includes("bordado-floral")).path +

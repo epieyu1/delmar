@@ -143,10 +143,13 @@ const priceMarkup = (p, tag = "span") => {
   return `<${tag} class="price-row"><del class="price-old"><span class="sr-only">Antes </span>${money(p.price)}</del> <span class="price">${money(eff.currentPrice)}</span></${tag}>`;
 };
 function cards(items, level = "h3") {
+  const layout = level === "h2"
+    ? "(max-width: 19.9rem) 90vw, (max-width: 48rem) 45vw, (max-width: 63rem) 31vw, min(23vw, 23.5rem)"
+    : "(max-width: 20rem) 90vw, (max-width: 63rem) 46vw, min(23vw, 23.5rem)";
   return `<div class="grid">${items.map((p, i) => {
     const n = p.galleryOrder[0];
     const b = badgeText(p);
-    return `<article class="card" data-id="${escape(p.id)}"><a href="${escape(p.path)}"><div class="tile">${img(p.id + "-" + n, p.views[n - 1], "(max-width: 680px) 46vw, (max-width: 960px) 30vw, (max-width: 1640px) 22vw, 360px", level === "h2" && i < 2)}</div>${b ? `<span class="state-pill">${escape(b)}</span>` : ""}<${level}>${escape(p.title)}</${level}>${priceMarkup(p, "span")}</a>${save(p)}</article>`;
+    return `<article class="card" data-id="${escape(p.id)}"><a href="${escape(p.path)}"><div class="tile">${img(p.id + "-" + n, p.views[n - 1], layout, level === "h2" && i < 2)}</div>${b ? `<span class="state-pill">${escape(b)}</span>` : ""}<${level}>${escape(p.title)}</${level}>${priceMarkup(p, "span")}</a>${save(p)}</article>`;
   }).join("")}</div>`;
 }
 const arrows = (label) =>
@@ -193,7 +196,7 @@ export function piece(p) {
   return `<div class="wrap detail"><a href="/catalogo/" class="back">${icon("arrow", "prev")} Colección</a>
 <div class="product">
 <div class="gallery"><div class="stage">
-${gallery.map(({ n, view }, i) => `<a href="${maxSrc(p.id + "-" + n)}" class="photo" ${i ? "hidden" : ""} aria-label="Ampliar foto ${i + 1}, ${escape(view)}">${img(p.id + "-" + n, view, "(max-width:760px) 92vw, 48vw", !i)}<span>${icon("zoom")}</span></a>`).join("")}
+${gallery.map(({ n, view }, i) => `<a href="${maxSrc(p.id + "-" + n)}" class="photo" ${i ? "hidden" : ""} aria-label="Ampliar foto ${i + 1}, ${escape(view)}">${img(p.id + "-" + n, view, "(max-width: 48rem) 92vw, (max-width: 63rem) 45vw, (max-width: 71rem) 43vw, min(42vw, 44rem)", !i)}<span>${icon("zoom")}</span></a>`).join("")}
 ${p.views.length > 1 ? arrows("Foto") : ""}</div>
 ${gallery.length > 1 ? `<div class="thumbs" role="group" aria-label="${variants ? "Elegir diseño para consultar" : "Imágenes de la pieza"}">${gallery.map(({ n, view }, i) => `<a href="${maxSrc(p.id + "-" + n)}" aria-label="Foto ${i + 1}, ${escape(view)}" aria-current="${!i}"><img src="${src(p.id + "-" + n, 176)}" alt="" width="58" height="68" fetchpriority="low"></a>`).join("")}</div>` : ""}
 <p class="caption" aria-live="${variants ? "off" : "polite"}">${escape(main.view)}</p></div>

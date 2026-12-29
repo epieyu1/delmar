@@ -3029,6 +3029,7 @@ figcaption {
   .editorial-slide img[loading="lazy"],
   .quote-photo img[loading="lazy"],
   .band-best .tile img[loading="lazy"],
+  .catalog .card:nth-child(n+5) .tile img[loading="lazy"],
   .detail .tile img[loading="lazy"] {
     display: none;
   }

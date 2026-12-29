@@ -277,8 +277,9 @@ function scheduleSlide(next, delay, advance) {
     clearTimeout(timer);
   };
 }
-const deferredSections = $$(".band-quote, .band-best, .detail .grid");
-if (deferredSections.length) {
+function prepareNearby(selector, margin) {
+  const sections = $$(selector);
+  if (!sections.length) return;
   const nearby = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       if (!entry.isIntersecting) continue;
@@ -286,9 +287,11 @@ if (deferredSections.length) {
       $$("img", section).forEach((img) => { img.loading = "eager"; });
       nearby.unobserve(section);
     }
-  }, { rootMargin: "480px 0px" });
-  deferredSections.forEach((section) => nearby.observe(section));
+  }, { rootMargin: margin + "px 0px" });
+  sections.forEach((section) => nearby.observe(section));
 }
+prepareNearby(".band-quote, .band-best", 480);
+prepareNearby(".catalog .card:nth-child(n+5) .tile, .detail .tile", 240);
 function heroVideo(hero, reducedMotion) {
   const video = $(".landscape-video", hero);
   const portrait = matchMedia("(max-width: 710px) and (max-aspect-ratio: 4/5)");
@@ -372,10 +375,10 @@ function heroVideo(hero, reducedMotion) {
     visible = entry.isIntersecting && entry.intersectionRatio >= 0.05;
     sync();
   }, { threshold: [0, 0.05] }).observe(hero);
-  const start = () => setTimeout(() => {
+  const start = () => requestAnimationFrame(() => {
     ready = true;
     sync();
-  }, 300);
+  });
   if (document.readyState === "complete") start();
   else window.addEventListener("load", start, { once: true });
 }
