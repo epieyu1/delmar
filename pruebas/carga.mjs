@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import puppeteer from "puppeteer-core";
+import sharp from "sharp";
 import { serve } from "../herramientas/serve.mjs";
 import { products, social } from "../src/catalogo.mjs";
 
@@ -13,7 +14,34 @@ const browser = await puppeteer.launch({
   args: process.env.CI ? ["--no-sandbox", "--disable-setuid-sandbox"] : [],
 });
 const results = [];
+const categories = [];
 try {
+  for (const [width, dpr] of [[390, 2], [711, 1], [768, 1], [768, 2], [960, 1], [961, 1], [1440, 2]]) {
+    const page = await browser.newPage();
+    await page.setViewport({ width, height: 1024, deviceScaleFactor: dpr });
+    await page.setCacheEnabled(false);
+    await page.emulateMediaFeatures([{ name: "prefers-reduced-motion", value: "reduce" }]);
+    await page.goto(url);
+    await page.$eval(".cats-grid", (grid) => grid.scrollIntoView({ behavior: "instant" }));
+    const images = await page.$$eval(".cat-img img", async (elements) =>
+      Promise.all(elements.map(async (img) => {
+        await img.decode();
+        const rect = img.getBoundingClientRect();
+        return { path: new URL(img.currentSrc).pathname, w: rect.width, h: rect.height };
+      })),
+    );
+    assert.equal(images.length, 3);
+    for (const { path, w, h } of images) {
+      const image = await sharp("dist" + path).metadata();
+      assert.ok(w > 0 && h > 0);
+      // naturalWidth ya incluye la corrección de densidad del navegador.
+      const coverage = Math.min(image.width / w, image.height / h) / dpr;
+      categories.push({ width, dpr, path, w, h, pixels: image.width, coverage });
+      assert.ok(coverage >= 0.95, `${width}px @${dpr}: resolución insuficiente en ${path}`);
+    }
+    console.log("Categorías", width, dpr, categories.slice(-3).map((c) => c.pixels));
+    await page.close();
+  }
   for (const [width, height, dpr, saveData] of [
     [390, 844, 2, false],
     [1440, 900, 1, false],
@@ -123,7 +151,7 @@ try {
   fs.writeFileSync(
     output + "/carga.json",
     JSON.stringify(
-      { build: fs.readFileSync("dist/build.txt", "utf8"), results },
+      { build: fs.readFileSync("dist/build.txt", "utf8"), results, categories },
       null,
       2,
     ),

@@ -1,0 +1,215 @@
+name: Verificación de carga de la tienda completa
+on:
+  push:
+    branches: [perf/carga-multimedia-20261228]
+    paths: [.github/workflows/red-multimedia.yml]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  gauntlet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      CHROME_PATH: /usr/bin/google-chrome
+      PLAYWRIGHT_BROWSERS_PATH: "0"
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Recuperar los medios verificados para las pruebas de resolución
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh run download 52436231241 --repo "$GITHUB_REPOSITORY" -n tienda-completa -D "$RUNNER_TEMP/base"
+          cp -R "$RUNNER_TEMP/base/dist" .
+          cp "$RUNNER_TEMP/base/herramientas/medidas.json" herramientas/
+          test "$(cat dist/build.txt)" = 2e1138ddf613
+      - name: Instalar y verificar
+        run: |
+          npm ci
+          npm run lint
+          npm run format:check
+          npm run contrastar
+          npm run build
+          npm run test:carga -- evidencia/categorias
+          npx playwright install --with-deps webkit firefox
+      - name: Gauntlet completo sobre tienda optimizada
+        run: |
+          rc=0
+          npm run gauntlet -- evidencia/tienda || rc=$?
+          if [ "$rc" -ne 2 ]; then exit "$rc"; fi
+      - name: Preparar las capturas para el evaluador independiente
+        if: always()
+        run: |
+          node --input-type=module <<'JS'
+          import fs from 'node:fs';
+          import sharp from 'sharp';
+          const dir = 'evidencia/tienda/';
+          const shots = ['390-inicio', '1440-inicio', '1920-inicio', '768-inicio', '320-inicio-doble', '1440-editorial', '1920-editorial', '1440-pagina', '390-catalogo', '390-ficha', '390-bolsa', '1440-ficha','390-historia-scroll','1440-historia-scroll','390-bucket-dorado-1','1440-catalogo'];
+          console.log('COMPILACION',fs.readFileSync(dir+'build.txt','utf8'));
+          for(const shot of shots) {
+            const name = shot + '.jpg';
+            const jpg = await sharp(dir+name).resize({width:shot.includes("pagina")?700:1100,withoutEnlargement:true}).jpeg({quality:78}).toBuffer();
+            for(const chunk of jpg.toString('base64').match(/.{1,8000}/g)) console.log('CAPTURA',name,chunk);
+          }
+          JS
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: tienda-completa
+          path: |
+            dist/
+            herramientas/medidas.json
+            evidencia/tienda/
+            evidencia/categorias/
+          retention-days: 14
+  comparacion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 40
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Recuperar la compilación exacta con sus pruebas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh run download 52436231241 --repo "$GITHUB_REPOSITORY" -n tienda-completa -D "$RUNNER_TEMP/ronda"
+          cp -R "$RUNNER_TEMP/ronda/dist" .
+          cp -R "$RUNNER_TEMP/ronda/evidencia" .
+          cp "$RUNNER_TEMP/ronda/herramientas/medidas.json" herramientas/
+          cmp dist/build.txt evidencia/tienda/build.txt
+          npm ci
+          node herramientas/build.mjs
+      - name: Comparar todos los recorridos con los mismos recursos y Chrome
+        run: |
+          set -eu
+          mkdir -p evidencia/base/dist
+          git archive 98c068a8a11c68f2bc3d18550270c1d0b98c6927 src herramientas | tar -x -C evidencia/base
+          ln -s "$PWD/node_modules" evidencia/base/node_modules
+          ln -s "$PWD/originales" evidencia/base/originales
+          ln -s "$PWD/dist/img" evidencia/base/dist/img
+          ln -s "$PWD/dist/video" evidencia/base/dist/video
+          (cd evidencia/base && node herramientas/build.mjs)
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          import {execFileSync} from "node:child_process";
+          import puppeteer from "puppeteer-core";
+          import {serve} from "./herramientas/serve.mjs";
+          import {products} from "./src/catalogo.mjs";
+          const prod = "https://delmar-eta.vercel.app";
+          const folder = "evidencia/red/";
+          fs.mkdirSync(folder,{recursive:true});
+          const save = (file,data) => fs.writeFileSync(folder+file+".json",JSON.stringify(data,null,2));
+          const log=(key,x)=>console.log(key+" "+JSON.stringify(x));
+          const wait=ms=>new Promise(r=>setTimeout(r,ms));
+          const get=async url=>{
+            for(let i=0;i<3;i++){
+              try {
+                const res=await fetch(url,{redirect:"manual",signal:AbortSignal.timeout(18000)});
+                if(res.status<500||i===2)return res;
+                await res.body?.cancel();
+              }catch(e){if(i===2)throw e;}
+              await wait(350);
+            }
+          };
+          const deployed=await get(prod+"/build.txt");
+          const build=(await deployed.text()).trim();
+          if(build!=="d7962f9e93dd")throw Error("Producción cambió, revisar antes de comparar");
+          const {server,url:ci}=await serve();
+          const localBuild=fs.readFileSync("dist/build.txt","utf8");
+          const cwd=process.cwd();
+          process.chdir("evidencia/base");
+          const {serve:original}=await import("./evidencia/base/herramientas/serve.mjs");
+          const base=await original();
+          process.chdir(cwd);
+          log("VERSION",{build,localBuild});
+          const targets={base:base.url,rama:ci,vercel:prod};
+          const browser=await puppeteer.launch({executablePath:"/usr/bin/google-chrome",args:["--no-sandbox","--disable-setuid-sandbox"]});
+          const reports=[];
+          const modes={movil:[390,844,2,8,80],escritorio:[1440,900,1,25,40],tableta:[768,1024,1,8,80]};
+          async function measure(name,mode,path,repeat){
+           const [width,height,dpr,mbps,latency]=modes[mode];
+           const context=await browser.createBrowserContext();
+           try{
+           const page=await context.newPage();
+           page.setDefaultNavigationTimeout(30000);
+           await page.setViewport({width,height,deviceScaleFactor:dpr,isMobile:mode==="movil"});
+           const cdp=await page.createCDPSession();
+           await cdp.send("Network.enable");
+           await cdp.send("Network.setBlockedURLs",{urls:["*supabase.co/*","*vercel.live/*"]});
+           await cdp.send("Network.emulateNetworkConditions",{offline:false,latency,downloadThroughput:mbps*125000,uploadThroughput:250000,connectionType:mode==="movil"?"cellular4g":"wifi"});
+           await page.evaluateOnNewDocument(()=>{
+              const data=window.__timings={lcp:null,cls:0,poster:null,frame:null,firstPaint:null,play:null};
+              new PerformanceObserver(list=>{for(const x of list.getEntries())data.lcp=x.startTime}).observe({type:"largest-contentful-paint",buffered:true});
+              new PerformanceObserver(list=>{for(const x of list.getEntries())if(!x.hadRecentInput)data.cls+=x.value}).observe({type:"layout-shift",buffered:true});
+              document.addEventListener("DOMContentLoaded",()=>{
+                 const v=document.querySelector("video"),poster=document.querySelector(".landscape img");
+                 if(poster)poster.decode().then(()=>data.poster=performance.now()).catch(()=>{});
+                 if(v){
+                   v.requestVideoFrameCallback(()=>{if(!data.frame)data.frame=performance.now()});
+                   v.addEventListener("playing",()=>{if(!data.play)data.play=performance.now()});
+                 }
+              });
+           });
+           let records=new Map(),errors=[];
+           cdp.on("Network.requestWillBeSent",e=>{if(e.request.url.startsWith(targets[name]+"/"))records.set(e.requestId,{p:new URL(e.request.url).pathname,bytes:0,cache:false})});
+           cdp.on("Network.requestServedFromCache",e=>{let r=records.get(e.requestId);if(r)r.cache=true});
+           cdp.on("Network.responseReceived",e=>{const r=records.get(e.requestId);if(!r)return;r.status=e.response.status;r.cache||=!!e.response.fromDiskCache;r.type=e.response.mimeType;r.bytes=e.response.encodedDataLength||0});
+           cdp.on("Network.dataReceived",e=>{const r=records.get(e.requestId);if(r)r.bytes+=e.encodedDataLength});
+           cdp.on("Network.loadingFinished",e=>{const r=records.get(e.requestId);if(r){r.bytes=e.encodedDataLength;r.finished=true}});
+           page.on("pageerror",e=>errors.push(e.message));
+           for(const visit of repeat?["fria","repetida"]:["fria"]){
+             records=new Map();errors=[];
+             const res=await page.goto(targets[name]+path,{waitUntil:"load"});
+             if(!(res.status()===200||(visit==="repetida"&&res.status()===304))||new URL(page.url()).pathname!==path)throw Error("Ruta inesperada "+path+" "+res.status());
+             if(path==="/")await page.waitForFunction(()=>performance.now()>=5000, {timeout:10000});
+             else {
+               await page.evaluate(()=>Promise.all([...document.images].filter(im=>im.getBoundingClientRect().top<innerHeight&&im.offsetWidth).map(im=>im.decode().catch(()=>{}))));
+               await wait(420);
+             }
+             const ui=await page.evaluate(()=>{
+               const nav=performance.getEntriesByType('navigation')[0];
+               const round=n=>n==null?null:Math.round(n);
+               const v=document.querySelector("video");
+               const t=window.__timings;
+               return {ttfb:round(nav.responseStart),load:round(nav.loadEventEnd),fcp:round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime),lcp:round(t.lcp),cls:+t.cls.toFixed(4),poster:round(t.poster),frame:round(t.frame),play:round(t.play),profile:v?.currentSrc?.split("/").at(-1).split("?")[0],network:navigator.connection?.effectiveType,broken:[...document.images].filter(im=>im.offsetWidth&&im.getBoundingClientRect().top<innerHeight&&im.getBoundingClientRect().bottom>0&&!im.naturalWidth).length,at:round(performance.now())};
+             });
+             const requests=[...records.values()];
+             const bytes=rx=>requests.filter(x=>rx.test(x.p)&&!x.cache).reduce((n,r)=>n+r.bytes,0);
+             const result={name,mode,path,visit,status:res.status(),...ui,bytes:bytes(/./),media:bytes(/^\/(img|video)\//),images:bytes(/^\/img\//),video:bytes(/^\/video\//),cached:requests.filter(x=>x.cache).length,failed:requests.filter(x=>x.status>=400).length,errors:[...errors]};
+             reports.push({...result,requests});
+             save("visitas",reports);log("VISITA",result);
+             if(visit==="fria"&&repeat)await page.goto("about:blank");
+           }
+           }finally{await context.close()}
+          }
+          try{
+           for(const mode of Object.keys(modes)){
+             for(const name of ["base","rama","vercel"])await measure(name,mode,"/",name==="vercel");
+             if(mode==="tableta") continue;
+             for(const name of ["rama","base"])await measure(name,mode,"/catalogo/",false);
+             for(const p of products)for(const name of ["base","rama"])await measure(name,mode,p.path,false);
+           }
+          }finally{await browser.close();server.close();base.server.close()}
+          if(reports.some(x=>x.broken||x.failed||x.errors.length))process.exitCode=1;
+          JS
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: evidencia-tienda
+          path: |
+            evidencia/red/*.json
+          retention-days: 14

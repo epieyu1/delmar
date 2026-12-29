@@ -1,4 +1,5 @@
 import { asset } from "../herramientas/activos.mjs";
+import sizes from "../herramientas/medidas.json" with { type: "json" };
 import {
   products,
   slides,
@@ -13,6 +14,15 @@ import {
 } from "./catalogo.mjs";
 
 const filament = `<svg aria-hidden="true" viewBox="0 0 68 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 7C20 -5 48 18 59 5C63 0 52 1 57 6Q60 10 66 7"/></svg>`;
+
+// En .cats-grid las tres fotos ocupan la columna completa hasta 60rem.
+// Con object-fit: cover, una foto horizontal necesita cubrir también el alto.
+function categorySizes(key) {
+  const { width, height } = sizes[key];
+  const required = (slot, ratio) =>
+    Math.ceil(slot * Math.max(1, (width / height) * ratio) * 100) / 100;
+  return `(max-width: 60rem) ${required(30, 1.05)}vw, ${required(6.2, 1.12)}rem`;
+}
 
 export function cover({ img, editorialImg, storyImg, icon, arrows, cards, escape }) {
   const stages = [0, 1, 2, -2, -1];
@@ -92,7 +102,7 @@ export function cover({ img, editorialImg, storyImg, icon, arrows, cards, escape
   const bandCats = `<section id="coleccion" class="band-cats"><div class="wrap"><div class="cats-grid">${categories
     .map(
       (c) => `<a class="cat-card" href="${c.href}">
-  <span class="cat-img">${img(c.photo, c.alt, "(max-width: 710px) 28vw, 6.2rem")}</span>
+  <span class="cat-img">${img(c.photo, c.alt, categorySizes(c.photo))}</span>
   <span class="cat-copy"><strong>${c.title}</strong><small class="cat-desc">${c.desc}</small><span class="cat-cta"><span class="only-desktop">${c.cta}</span><span class="only-mobile">Ver</span> ${icon("arrow")}</span></span>
  </a>`,
     )
