@@ -1,5 +1,84 @@
 # Auditoría Gauntlet de Del Mar Artesanías
 
+## 28 de diciembre de 2026 · Rendimiento de las 14 páginas de la tienda
+
+La [vista previa comprobada](https://delmar-e744ze0w8-alexander-restrepo-epieyus-projects.vercel.app/) corresponde a `25f4122`, identificador de Vercel `df45fbcf380d`. Los cambios posteriores se limitaron a pruebas, automatización temporal y documentación. La rama de trabajo es `perf/carga-multimedia-20261228`. Producción sigue en `98c068a`, con identificador `d7962f9e93dd`.
+
+**En la comparación controlada, las 14 páginas descargaron menos datos al abrirse.** La mejora de tiempo más clara se observó en el video de la portada. El primer fotograma pasó de 2.425 a 768 ms en móvil y de 708 a 339 ms en escritorio. El catálogo de escritorio descargó un 39,2 % menos y el tiempo hasta mostrar el contenido principal apenas varió, de 232 a 236 ms. En las 12 fichas, la mediana de ese tiempo pasó de 370 a 360 ms en móvil y de 188 a 184 ms en escritorio.
+
+### Tiempos al abrir desde Vercel
+
+En la [primera medición de producción](https://github.com/epieyu1/delmar/actions/runs/52434460853), la portada mostró el contenido principal a los 888 ms en móvil y 3.732 ms en escritorio. El primer fotograma llegó a los 3.077 ms en móvil. En escritorio seguía sin aparecer al terminar la observación, a los 8,35 s. En la [segunda medición](https://github.com/epieyu1/delmar/actions/runs/52436231241), también con la caché del navegador vacía, el contenido apareció a los 416 y 260 ms y el primer fotograma a los 2.511 y 824 ms. En esa segunda medición, volver a entrar con caché redujo el tiempo del contenido principal a 236 y 220 ms.
+
+Las demoras en la versión publicada son variables. La ficha del mini bolso de perlas tardó 1.848 ms en móvil, frente a 392–632 ms en las otras once. No se aisló una causa única que explicara toda la demora en el dispositivo del propietario. El navegador de las pruebas bloqueó las llamadas de analítica para evitar registrar visitas de prueba.
+
+Se decodificaron las 255 imágenes WebP y las ocho versiones del video de producción. En la primera descarga del MP4 de tableta y el WebM de escritorio venció el plazo de 18 s. Se repitieron ambas transferencias completas y FFmpeg las decodificó sin errores. El MP4 publicado usa H.264 y AAC con video a 25 fps. El WebM usa VP9 y Opus a 30 fps. La compilación local generó los dos formatos a 30 fps. Se conservaron resoluciones y encuadres.
+
+### Transferencia inicial en laboratorio
+
+Chrome ejecutó las dos versiones en el mismo equipo, en servidores de prueba independientes y con la caché vacía. En móvil se configuraron 390 × 844 px, densidad 2, 8 Mbps y 80 ms de latencia. En escritorio se configuraron 1440 × 900 px, densidad 1, 25 Mbps y 40 ms de latencia. Se midieron los primeros cinco segundos de la portada, incluido el video. En las demás rutas se esperó a que se decodificaran las imágenes visibles y se observaron otros 420 ms. Se usaron kB decimales y se calcularon los porcentajes antes del redondeo. Se tomó una muestra por página, versión y dispositivo.
+
+| Página | Móvil anterior | Móvil optimizado | Ahorro | Escritorio anterior | Escritorio optimizado | Ahorro |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Portada | 3.706 kB | 2.530 kB | 31,7 % | 4.489 kB | 3.250 kB | 27,6 % |
+| Catálogo | 425 kB | 175 kB | 58,8 % | 425 kB | 258 kB | 39,2 % |
+| **Media de las 12 fichas** | 295 kB | 174 kB | 40,9 % | 295 kB | 258 kB | 12,4 % |
+| Mochilón Wayúu Kanaas | 354 kB | 220 kB | 37,9 % | 354 kB | 310 kB | 12,5 % |
+| Bolso verde oliva | 289 kB | 190 kB | 34,1 % | 289 kB | 255 kB | 11,7 % |
+| Mini mochila floral | 311 kB | 170 kB | 45,1 % | 311 kB | 269 kB | 13,3 % |
+| Llaveros Kasha y pompón | 254 kB | 132 kB | 47,9 % | 254 kB | 227 kB | 10,6 % |
+| Monedero bordado | 279 kB | 159 kB | 43,0 % | 279 kB | 248 kB | 11,1 % |
+| Bolso mariposa | 282 kB | 178 kB | 36,9 % | 282 kB | 246 kB | 12,8 % |
+| Mini mochila de hilo metálico | 324 kB | 185 kB | 42,8 % | 324 kB | 284 kB | 12,4 % |
+| Mini mochila de mano | 268 kB | 153 kB | 42,8 % | 268 kB | 235 kB | 12,5 % |
+| Mini bolso de perlas | 268 kB | 157 kB | 41,6 % | 268 kB | 234 kB | 12,7 % |
+| Bolso de aros dorados | 320 kB | 209 kB | 34,8 % | 320 kB | 279 kB | 12,8 % |
+| Mochila Gala mediana | 317 kB | 180 kB | 43,3 % | 317 kB | 275 kB | 13,2 % |
+| Sombrero negro y dorado | 270 kB | 155 kB | 42,6 % | 270 kB | 235 kB | 13,2 % |
+
+El video WebM representó el 84 % de la transferencia móvil y el 88 % de la de escritorio en los primeros cinco segundos de la portada optimizada. Cada dispositivo solicitó un solo video. El ahorro provino principalmente de priorizar las imágenes visibles y de servirlas al tamaño requerido.
+
+### Tiempo hasta mostrar el contenido principal por página
+
+El LCP se expresa en milisegundos. Las dos primeras columnas de tiempos registran la primera visita a producción en Vercel. Las flechas comparan la compilación anterior y la optimizada en el mismo laboratorio. Solo los valores a ambos lados de cada flecha se midieron bajo las mismas condiciones. La vista previa protegida de Vercel redirigió a Chrome a la autenticación. Los tiempos optimizados se midieron en el laboratorio. Las variaciones pequeñas no demuestran una mejora o un retroceso sistemáticos.
+
+| Página | Vercel móvil | Vercel escritorio | Laboratorio móvil | Laboratorio escritorio |
+| --- | ---: | ---: | ---: | ---: |
+| Portada | 888 | 3732 | 396 → 392 | 228 → 212 |
+| Catálogo | 432 | 376 | 352 → 328 | 232 → 236 |
+| Mochilón Wayúu Kanaas | 488 | 488 | 412 → 400 | 208 → 200 |
+| Bolso verde oliva | 632 | 328 | 388 → 372 | 196 → 184 |
+| Mini mochila floral | 444 | 280 | 372 → 360 | 200 → 184 |
+| Llaveros Kasha y pompón | 392 | 284 | 328 → 304 | 180 → 192 |
+| Monedero bordado | 456 | 376 | 348 → 348 | 188 → 172 |
+| Bolso mariposa | 528 | 480 | 376 → 360 | 184 → 176 |
+| Mini mochila de hilo metálico | 472 | 324 | 380 → 380 | 188 → 180 |
+| Mini mochila de mano | 448 | 548 | 348 → 336 | 192 → 180 |
+| Mini bolso de perlas | 1848 | 276 | 352 → 340 | 192 → 180 |
+| Bolso de aros dorados | 468 | 292 | 400 → 392 | 188 → 192 |
+| Mochila Gala mediana | 476 | 456 | 368 → 372 | 184 → 192 |
+| Sombrero negro y dorado | 404 | 420 | 344 → 336 | 184 → 188 |
+
+### Cambios y comprobaciones
+
+- Se eliminaron los 300 ms de espera fija del video tras la carga. Si el navegador declara una conexión 3G o inferior o activa el ahorro de datos, la portada conserva el póster hasta la primera interacción. Se respeta la preferencia de movimiento reducido.
+- La tienda prepara las tarjetas del catálogo y las recomendaciones al acercarse a ellas. Los anchos adicionales de 360, 560, 640 y 800 px se generan desde la foto principal de cada galería. Las dimensiones completas siguen disponibles al ampliar. Se corrigió la reutilización de listas de tamaños antiguas durante la compilación.
+- Se validaron 326 WebP y ocho videos locales. Las 255 imágenes previas y los ocho videos coinciden byte a byte con la referencia local. Las 71 variantes nuevas se sirven según la pantalla. Todas las alternativas suman 55,75 MB. Ninguna página necesita descargarlas todas.
+- Se revisaron 533 apariciones de enlaces en 15 documentos, incluida la página 404. Instagram y Facebook usan las URL facilitadas. WhatsApp conserva el número de la tienda, +57 321 836 8605. En esta ronda se cotejaron los destinos de los íconos en el HTML. No se enviaron pedidos.
+- En la vista previa respondieron con HTTP 200 las 14 rutas indexables. Se cotejaron las direcciones canónicas, los datos estructurados y el HTML hasta el cierre del documento, dejando fuera los identificadores de versión de los archivos. Vercel revalida el HTML y conserva el CSS y el JavaScript versionados durante un año.
+- El ensayo inicial de fotografía de respaldo omitió la variante de 360 px. Se actualizó para interceptar todas las variantes principales salvo la miniatura y exigir que se haya bloqueado una solicitud y se haya cargado la imagen alternativa.
+- La captura inicial del bolso dorado dejaba sin confirmar la carga de «Otras piezas». En la [prueba de desplazamiento](https://github.com/epieyu1/delmar/actions/runs/52437510155), Chrome mostró y decodificó las cuatro recomendaciones en las 12 fichas a 390 y 1440 px. Pasaron las 96 comprobaciones. En móvil las cuatro fotos se aplazaron hasta acercarse a esa sección. En escritorio ya estaban cargadas al abrir cada ficha.
+
+### Resultado de la verificación independiente
+
+El entorno local impidió iniciar el servidor de pruebas con `listen EPERM`. En [GitHub Actions](https://github.com/epieyu1/delmar/actions/runs/52436231241) se ejecutó `npm run gauntlet -- evidencia/tienda` sobre la compilación `2e1138ddf613`. La primera evaluación de esta compilación quedó pendiente únicamente del dictamen visual. El [veredicto con el informe independiente](https://github.com/epieyu1/delmar/actions/runs/52437173737) se obtuvo con `npm run gauntlet:veredicto -- evidencia/tienda` y la misma huella `6af21cd0aac7703f87ce0efd9233e6548b4e3351b94b4d320cb7b8de07f2135f`.
+
+- **APROBADO**, código 0. Se completaron 703 controles sin incidencias, 112 configuraciones de pantalla en Chrome, pruebas con Firefox y WebKit, al menos 13 estados de accesibilidad con axe y 60 pruebas de contraste.
+- En las seis mediciones de Lighthouse de portada, catálogo y ficha en móvil y escritorio, rendimiento, accesibilidad, buenas prácticas y SEO alcanzaron 100/100. El LCP máximo fue de 1,88 s, el CLS fue 0 y el tiempo total de bloqueo fue de 0 ms.
+- La revisión independiente de 16 capturas obtuvo 29/30. No quedaron defectos abiertos de gravedad P0, P1 o P2. La única observación menor (P3) fue la diferencia entre «Bolso porta celulares» en el banner y «Bolso mariposa» en la colección. Se conservaron los textos existentes.
+
+GitHub conserva durante 14 días las [mediciones de red](https://github.com/epieyu1/delmar/actions/runs/52436231241/artifacts/18109266492) y las [capturas, dictamen y pruebas de desplazamiento](https://github.com/epieyu1/delmar/actions/runs/52437510155/artifacts/18110160973). Se retiró el flujo temporal de medición de la rama.
+
 ## 28 de diciembre de 2026 · Carga multimedia, enlaces y SEO de la portada
 
 Rama `perf/carga-multimedia-20261228`. El propietario autorizó la rama y la vista previa. Producción y el panel administrativo siguen sin cambios. La [vista previa comprobada](https://delmar-4el40ty5l-alexander-restrepo-epieyus-projects.vercel.app/) corresponde a `4aa8632`, con identificador de Vercel `6602b49b7078`. Se verificaron sus 14 rutas del sitemap con respuesta 200, metadatos, canonical, JSON-LD, enlaces sociales y WhatsApp. Las 12 fichas identifican el producto en los datos estructurados. El archivo robots.txt enlaza el sitemap de producción.
