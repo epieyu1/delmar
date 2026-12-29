@@ -8,8 +8,9 @@ fs.copyFileSync("dist/build.txt", dir + "/build.txt");
 const { server, url } = await serve();
 const b = await p.launch({
   executablePath:
-    "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+    process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
   headless: true,
+  args: process.env.CI ? ["--no-sandbox", "--disable-setuid-sandbox"] : [],
 });
 try {
   const page = await b.newPage();

@@ -9,6 +9,7 @@ try {
 }
 
 const settings = siteData.site_settings || {};
+export const lastPublishedDate = String(settings.last_published_at || "2026-12-23").slice(0, 10);
 export const domain = (
   process.env.PUBLIC_SITE_URL || "https://delmar-eta.vercel.app"
 ).replace(/\/+$/, "");
@@ -17,6 +18,10 @@ export const phone = /^\d{7,15}$/.test(rawPhone) ? rawPhone : "573218368605";
 export const money = (value) => "$" + Number(value).toLocaleString("es-CO") + " COP";
 export const chat = (message) =>
   "https://wa.me/" + phone + "?text=" + encodeURIComponent(message);
+export const social = {
+  facebook: "https://www.facebook.com/share/1ACEbqR4Zo/?mibextid=wwXIfr",
+  instagram: "https://www.instagram.com/delmar.artesanias?dmpr=MTJhaXBraW83MGQ4Nw==",
+};
 export const general = chat(
   settings.whatsapp_default_greeting ||
     "Hola, Del Mar Artesanías. Me gustaría conocer más sobre sus piezas de Dibulla.",
@@ -67,19 +72,50 @@ export const products = sortedSource.map((item) => {
     throw Error("Revisar ficha " + id);
   }
 
+  const category = item.category === "Sombreros y Gorros" ? "Sombreros" : item.category;
+  const details = Array.isArray(item.details) ? item.details : [];
+  const detailsText = details
+    .map((d) => `${d.label || ""} ${d.value || ""}`.trim())
+    .filter(Boolean)
+    .join(" ");
+  const baseText = `${desc} ${detail} ${detailsText}`.toLowerCase();
+  const extraKeywords = [];
+  if (
+    category === "Llaveros" ||
+    id.includes("monedero") ||
+    id.includes("porta-celular")
+  ) {
+    extraKeywords.push("recuerdo recuerdos souvenir souvenirs regalo regalos detalle");
+  }
+  if (id.includes("porta-celular") || /tel[eé]fono|celular/.test(baseText)) {
+    extraKeywords.push("portacelular porta celular celular telefono");
+  }
+  if (id.includes("monedero")) {
+    extraKeywords.push("tarjetero cosmetiquera estuche cartuchera");
+  }
+  if (category === "Mochilas") {
+    extraKeywords.push("mochila mochilas wayuu guajira");
+  }
+  const keywords = [detail, detailsText, ...extraKeywords]
+    .filter(Boolean)
+    .join(" ")
+    .trim();
+
   return {
     id,
     title,
     name,
     desc,
     detail,
+    details,
+    keywords,
     views,
     galleryOrder: [
       mainView,
       ...views.map((_, index) => index + 1).filter((n) => n !== mainView),
     ],
     photoFiles,
-    category: item.category === "Sombreros y Gorros" ? "Sombreros" : item.category,
+    category,
     price: item.price,
     sale_price: item.sale_price ?? null,
     sale_starts_at: item.sale_starts_at ?? null,
@@ -130,7 +166,7 @@ export const threads = rawThreads
   })
   .filter(Boolean);
 
-export const faq = Array.isArray(settings.faq)
+const baseFaq = Array.isArray(settings.faq)
   ? settings.faq.map((f) => [f.question, f.answer])
   : [
       [
@@ -138,6 +174,15 @@ export const faq = Array.isArray(settings.faq)
         "Del Mar nació en Dibulla, La Guajira, Colombia. Aquí reunimos mochilas, bolsos, sombreros y pequeños accesorios hechos a mano por artesanos de la región.",
       ],
     ];
+
+const paymentFaq = [
+  "¿Qué medios de pago aceptan y cómo recibo mi compra?",
+  "Puedes pagar en efectivo en nuestra tienda de Dibulla o por transferencia bancaria, Nequi y Daviplata. Coordinamos entregas en Dibulla y envíos a todo el país directamente por WhatsApp al +57 321 836 8605.",
+];
+
+export const faq = baseFaq.some(([q]) => /medios?\s+de\s+pago/i.test(String(q)))
+  ? baseFaq
+  : [...baseFaq, paymentFaq];
 
 export const editorialSlides = Array.isArray(siteData.editorial_slides)
   ? siteData.editorial_slides

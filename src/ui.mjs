@@ -1,5 +1,6 @@
 import { cover } from "./portada.mjs";
-import { money, products, general, chat, domain, effectivePrice } from "./catalogo.mjs";
+import { asset } from "../herramientas/activos.mjs";
+import { money, products, general, social, chat, domain, effectivePrice } from "./catalogo.mjs";
 import sizes from "../herramientas/medidas.json" with { type: "json" };
 export const escape = (s) =>
   String(s)
@@ -49,10 +50,10 @@ const nav = (page) =>
   navigation
     .map(
       ([url, label]) =>
-        `<a href="${url}"${page === url ? ' aria-current="page"' : ""}>${label}</a>`,
+        `<a href="${url}"${page === url || (page.startsWith("/catalogo/") && url === "/catalogo/") ? ' aria-current="page"' : ""}>${label}</a>`,
     )
     .join("");
-const contact = `<a class="pill contact" href="${general}">${icon("whatsapp")} WhatsApp</a>`;
+const contact = `<a class="pill contact" href="${general}" rel="noopener noreferrer">${icon("whatsapp")} WhatsApp</a>`;
 const control = (key, label, attrs = "", cls = "") =>
   `<button type="button" class="control ${cls}" aria-label="${label}" ${attrs}>${icon(key)}</button>`;
 const save = (p, selectedView = false) =>
@@ -62,12 +63,12 @@ const save = (p, selectedView = false) =>
     `data-save="${p.id}" aria-pressed="false"${selectedView ? ` data-view="${p.galleryOrder[0]}"` : ""}`,
     "save js",
   );
-const src = (key, w) => `/img/${key}-${w}.webp`;
+const src = (key, w) => asset(`/img/${key}-${w}.webp`);
 export const maxSrc = (key) => src(key, sizes[key].sizes.at(-1));
 const srcset = (key) =>
   sizes[key].sizes.map((w) => src(key, w) + " " + w + "w").join(", ");
 const img = (key, alt, layout, priority = false) =>
-  `<img width="${sizes[key].width}" height="${sizes[key].height}" src="${maxSrc(key)}" srcset="${srcset(key)}" sizes="${layout}" alt="${escape(alt)}" ${priority ? 'fetchpriority="high"' : 'loading="lazy"'}>`;
+  `<img width="${sizes[key].width}" height="${sizes[key].height}" src="${maxSrc(key)}" srcset="${srcset(key)}" sizes="${layout}" alt="${escape(alt)}"${priority === true ? ' fetchpriority="high"' : priority === "eager" ? "" : ' loading="lazy"'}>`;
 const editorialImg = (id, alt) => {
   const wideKey = "selfie-wide-" + id;
   const mobileTag = img("selfie-" + id, alt, "100vw");
@@ -85,7 +86,7 @@ ${logo}
 }
 const closer = control("close", "Cerrar", "data-close");
 const search = (id, place) =>
-  `<label class="search">${icon("search")}<input aria-label="${place}" id="${id}" name="q" type="search" autocomplete="off" placeholder="Buscar"></label>`;
+  `<label class="search">${icon("search")}<input aria-label="${place}" id="${id}" name="q" type="search" autocomplete="off" placeholder="Buscar mochila, bolso, recuerdo…"></label>`;
 function drawer(id, title, inner) {
   return `<dialog class="drawer" id="${id}" aria-labelledby="${id}-titulo"><div class="panel"><div class="row"><h2 id="${id}-titulo">${title}</h2>${closer}</div>${inner}</div></dialog>`;
 }
@@ -100,14 +101,15 @@ export function footer(page) {
  <div class="footer-follow">
   <p class="footer-heading">Síguenos</p>
   <div class="footer-social" role="group" aria-label="Redes sociales y contacto de Del Mar">
-   <a class="social-link social-whatsapp" href="${general}" data-social="whatsapp" aria-label="WhatsApp de Del Mar Artesanías" title="WhatsApp">${icon("whatsapp")}</a>
-   <a class="social-link social-facebook" href="#contacto" data-social="facebook" aria-label="Facebook de Del Mar Artesanías" title="Facebook">${icon("facebook")}</a>
-   <a class="social-link social-instagram" href="#contacto" data-social="instagram" aria-label="Instagram de Del Mar Artesanías" title="Instagram">${icon("instagram")}</a>
+   <a class="social-link social-whatsapp" href="${general}" data-social="whatsapp" rel="noopener noreferrer" aria-label="WhatsApp de Del Mar Artesanías" title="WhatsApp">${icon("whatsapp")}</a>
+   <a class="social-link social-facebook" href="${escape(social.facebook)}" data-social="facebook" rel="noopener noreferrer" aria-label="Facebook de Del Mar Artesanías" title="Facebook">${icon("facebook")}</a>
+   <a class="social-link social-instagram" href="${escape(social.instagram)}" data-social="instagram" rel="noopener noreferrer" aria-label="Instagram de Del Mar Artesanías" title="Instagram">${icon("instagram")}</a>
   </div>
  </div>
  <div class="footer-address">
-  <p class="footer-heading">Origen</p>
-  <p class="footer-origin">Dibulla, La Guajira<br>Colombia<span class="footer-sub"><br>Artesanías Wayúu tejidas a mano</span></p>
+  <p class="footer-heading">Visítanos</p>
+  <p class="footer-origin">Barrio Tierra Baja<br>Dibulla, La Guajira<br>(PREGUNTA EN PAN DE VIDA)<span class="footer-hours"><br>Atención coordinada por WhatsApp</span></p>
+  <a class="footer-map" href="https://www.google.com/maps/search/?api=1&query=11.27381%2C-73.31187" rel="noopener noreferrer">Cómo llegar ${icon("up")}</a>
  </div>
 </div>
 <div class="row fine"><span>© Del Mar Artesanías</span><span class="footer-sub">Envíos a todo el país</span><a href="#inicio">Volver arriba ${icon("arrow", "north")}</a></div>
@@ -141,11 +143,29 @@ const priceMarkup = (p, tag = "span") => {
   if (!eff.activeOffer) return `<${tag} class="price">${money(p.price)}</${tag}>`;
   return `<${tag} class="price-row"><del class="price-old"><span class="sr-only">Antes </span>${money(p.price)}</del> <span class="price">${money(eff.currentPrice)}</span></${tag}>`;
 };
-function cards(items, level = "h3") {
-  return `<div class="grid">${items.map((p, i) => {
+function cards(items, level = "h3", activeCategory = "Todas") {
+  const layout = level === "h2"
+    ? "(max-width: 19.9rem) 90vw, (max-width: 48rem) 45vw, (max-width: 63rem) 31vw, min(23vw, 23.5rem)"
+    : "(max-width: 20rem) 90vw, (max-width: 63rem) 46vw, min(23vw, 23.5rem)";
+  let visibleIndex = 0;
+  return `<div class="grid">${items.map((p) => {
+    const isHidden =
+      activeCategory !== "Todas" &&
+      (activeCategory === "Ofertas"
+        ? !effectivePrice(p).activeOffer
+        : p.category !== activeCategory);
+    const visIdx = isHidden ? -1 : visibleIndex++;
+    const priority =
+      level === "h2" && !isHidden
+        ? visIdx < 2
+          ? true
+          : activeCategory !== "Todas"
+            ? "eager"
+            : false
+        : false;
     const n = p.galleryOrder[0];
     const b = badgeText(p);
-    return `<article class="card" data-id="${escape(p.id)}"><a href="${escape(p.path)}"><div class="tile">${img(p.id + "-" + n, p.views[n - 1], "(max-width: 680px) 46vw, (max-width: 960px) 30vw, (max-width: 1640px) 22vw, 360px", level === "h2" && i < 2)}</div>${b ? `<span class="state-pill">${escape(b)}</span>` : ""}<${level}>${escape(p.title)}</${level}>${priceMarkup(p, "span")}</a>${save(p)}</article>`;
+    return `<article class="card" data-id="${escape(p.id)}"${isHidden ? " hidden" : ""}><a href="${escape(p.path)}"><div class="tile">${img(p.id + "-" + n, p.views[n - 1], layout, priority)}</div>${b ? `<span class="state-pill">${escape(b)}</span>` : ""}<${level}>${escape(p.title)}</${level}>${priceMarkup(p, "span")}</a>${save(p)}</article>`;
   }).join("")}</div>`;
 }
 const arrows = (label) =>
@@ -161,18 +181,23 @@ const arrows = (label) =>
     .join("");
 const more = `<a class="text-link" href="/catalogo/">Ver toda la colección ${icon("arrow")}</a>`;
 export const home = () => cover({ img, editorialImg, storyImg, icon, arrows, cards, escape });
-export function collection() {
+export function collection(opts = {}) {
+  const {
+    heading = "La colección",
+    intro = "Artesanías hechas a mano en La Guajira. Precios en pesos colombianos.",
+    activeCategory = "Todas",
+  } = opts;
   const hasOffers = products.some((p) => effectivePrice(p).activeOffer);
   const categories = [
     "Todas",
     ...(hasOffers ? ["Ofertas"] : []),
     ...new Set(products.map((p) => p.category)),
   ];
-  return `<section class="wrap catalog"><h1>La colección</h1><p>Artesanías hechas a mano en La Guajira. Precios en pesos colombianos.</p>
-<div class="filters js"><div class="tabs" role="group" aria-label="Categoría">${categories.map((category, i) => `<button type="button" aria-pressed="${!i}" data-category="${escape(category)}">${escape(category)}</button>`).join("")}</div>
+  return `<section class="wrap catalog"><h1>${escape(heading)}</h1><p>${escape(intro)}</p>
+<div class="filters js"><div class="tabs" role="group" aria-label="Categoría">${categories.map((category) => `<button type="button" aria-pressed="${category === activeCategory}" data-category="${escape(category)}">${escape(category)}</button>`).join("")}</div>
 ${search("filter", "Buscar piezas")}</div>
 <div class="row results js"><span role="status"></span><button class="reset" type="button" hidden>Quitar filtros ${icon("close")}</button></div>
-${cards(products, "h2")}</section>`;
+${cards(products, "h2", activeCategory)}</section>`;
 }
 export function piece(p) {
   const variants = p.views.length > 1;
@@ -192,20 +217,20 @@ export function piece(p) {
   return `<div class="wrap detail"><a href="/catalogo/" class="back">${icon("arrow", "prev")} Colección</a>
 <div class="product">
 <div class="gallery"><div class="stage">
-${gallery.map(({ n, view }, i) => `<a href="${maxSrc(p.id + "-" + n)}" class="photo" ${i ? "hidden" : ""} aria-label="Ampliar foto ${i + 1}, ${escape(view)}">${img(p.id + "-" + n, view, "(max-width:760px) 92vw, 48vw", !i)}<span>${icon("zoom")}</span></a>`).join("")}
+${gallery.map(({ n, view }, i) => `<a href="${maxSrc(p.id + "-" + n)}" class="photo" ${i ? "hidden" : ""} aria-label="Ampliar foto ${i + 1}, ${escape(view)}">${img(p.id + "-" + n, view, "(max-width: 48rem) 92vw, (max-width: 63rem) 45vw, (max-width: 71rem) 43vw, min(42vw, 44rem)", !i)}<span>${icon("zoom")}</span></a>`).join("")}
 ${p.views.length > 1 ? arrows("Foto") : ""}</div>
-${gallery.length > 1 ? `<div class="thumbs" role="group" aria-label="${variants ? "Elegir diseño para consultar" : "Imágenes de la pieza"}">${gallery.map(({ n, view }, i) => `<a href="${maxSrc(p.id + "-" + n)}" aria-label="Foto ${i + 1}, ${escape(view)}" aria-current="${!i}"><img src="${src(p.id + "-" + n, 176)}" alt="" width="58" height="68"></a>`).join("")}</div>` : ""}
+${gallery.length > 1 ? `<div class="thumbs" role="group" aria-label="${variants ? "Elegir diseño para consultar" : "Imágenes de la pieza"}">${gallery.map(({ n, view }, i) => `<a href="${maxSrc(p.id + "-" + n)}" aria-label="Foto ${i + 1}, ${escape(view)}" aria-current="${!i}"><img src="${src(p.id + "-" + n, 176)}" alt="" width="58" height="68" fetchpriority="low"></a>`).join("")}</div>` : ""}
 <p class="caption" aria-live="${variants ? "off" : "polite"}">${escape(main.view)}</p></div>
 <div class="info"><p class="location">${weave} ${escape(p.category)}</p>
 ${b ? `<span class="state-pill">${escape(b)}</span>` : ""}
 <h1>${escape(p.title)}</h1>${priceMarkup(p, "p")}
 
 ${variants ? `<span class="choice-label" aria-live="polite" aria-atomic="true">Tu selección <strong>${escape(main.view)}</strong></span>` : ""}
-<div class="order"><a href="${escape(message)}" class="pill">${icon("whatsapp")} Consultar por WhatsApp</a>${save(p, true)}</div>
+<div class="order"><a href="${escape(message)}" class="pill" rel="noopener noreferrer">${icon("whatsapp")} Consultar por WhatsApp</a>${save(p, true)}</div>
 <p class="note">Confirma las medidas, la disponibilidad y el envío con Del Mar en Dibulla, La Guajira.</p>
 <p>${escape(p.desc)}</p><p>${escape(p.detail)}</p>
 <button type="button" class="share js">${icon("share")} Compartir pieza</button>
-${p.id === "mini-mochila-artesanal-lujo-bordado-floral-perlas" ? '<a href="/#oficio" class="text-link">Ver detalles del bordado</a>' : ""}</div></div>
+${p.id === "mini-mochila-artesanal-lujo-bordado-floral-perlas" ? `<a href="${maxSrc(p.id + "-" + main.n)}" class="text-link" data-embroidery>Ver detalles del bordado</a>` : ""}</div></div>
 <div class="row heading"><h2>Otras piezas</h2>${more}</div>${cards(
     products
       .filter((item) => item !== p)

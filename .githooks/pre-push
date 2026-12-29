@@ -1,0 +1,12 @@
+#!/usr/bin/env sh
+set -eu
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "ERROR [Del Mar CI/CD]: El push directo a 'main' está bloqueado por política obligatoria de Del Mar." >&2
+    echo "Sube tu rama 'feat/...' o 'fix/...' y abre un Pull Request hacia 'main'." >&2
+    exit 1
+  fi
+done
+
+npm run lint && npm run format:check

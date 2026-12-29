@@ -269,7 +269,13 @@ try {
     { name: "prefers-reduced-motion", value: "reduce" },
   ]);
   const map = await (await fetch(url + "/sitemap.xml")).text();
-  const all = ["/", "/catalogo/", ...products.map((p) => p.path)];
+  const all = [
+    "/",
+    "/catalogo/",
+    "/catalogo/mochilas/",
+    "/catalogo/bolsos/",
+    ...products.map((p) => p.path),
+  ];
   check(
     "mapa",
     all.every((path) => map.includes("<loc>" + domain + path + "</loc>")),
@@ -334,7 +340,20 @@ try {
           (p) => html.includes(p.path) && html.includes(money(p.price)),
         ) && graph[1].mainEntity.itemListElement.length === products.length,
       );
-    else {
+    else if (path === "/catalogo/mochilas/" || path === "/catalogo/bolsos/") {
+      const catName = path === "/catalogo/mochilas/" ? "Mochilas" : "Bolsos";
+      const catItems = products.filter((p) => p.category === catName);
+      check(
+        "listado " + path,
+        catItems.every(
+          (p) => html.includes(p.path) && html.includes(money(p.price)),
+        ) &&
+          graph[1]?.["@type"] === "CollectionPage" &&
+          graph[1]?.mainEntity?.itemListElement?.length === catItems.length &&
+          graph[2]?.["@type"] === "BreadcrumbList" &&
+          graph[2]?.itemListElement?.length === 3,
+      );
+    } else {
       const item = products.find((i) => i.path === path),
         data = graph[1];
       check(
@@ -506,14 +525,21 @@ try {
       !(await page.$('[data-dialog="buscar"]')),
     );
     await go("/");
-    const expectedCats = ["Mochilas", "Bolsos", "Sombreros"];
+    const expectedHrefs = [
+      "/catalogo/mochilas/",
+      "/catalogo/bolsos/",
+      "/catalogo/?tipo=Sombreros",
+    ];
     const catHrefs = await page.$$eval(".cat-card", (a) =>
-      a.map((el) => new URL(el.href).searchParams.get("tipo")),
+      a.map((el) => {
+        const u = new URL(el.href);
+        return u.pathname + u.search;
+      }),
     );
     check(
       "categorías portada " + width,
       catHrefs.length === 3 &&
-        expectedCats.every((c, k) => catHrefs[k] === c),
+        expectedHrefs.every((h, k) => catHrefs[k] === h),
     );
     check(
       "pilares portada " + width,
@@ -530,8 +556,25 @@ try {
     ]);
     check(
       "desde categoría a mochilas " + width,
-      page.url().includes("tipo=Mochilas") &&
-        (await page.$$(".card:not([hidden])")).length > 0,
+      new URL(page.url()).pathname === "/catalogo/mochilas/" &&
+        (await page.$$(".card:not([hidden])")).length === 4,
+    );
+    await go("/catalogo/?tipo=Mochilas");
+    check(
+      "retrocompatibilidad ?tipo=Mochilas " + width,
+      (await page.$$(".card:not([hidden])")).length === 4,
+    );
+    await act(".reset");
+    await page.type("#filter", "recuerdo");
+    check(
+      "búsqueda sinónimo recuerdo " + width,
+      (await page.$$(".card:not([hidden])")).length >= 1,
+    );
+    await act(".reset");
+    await page.type("#filter", "portacelular");
+    check(
+      "búsqueda sinónimo portacelular " + width,
+      (await page.$$(".card:not([hidden])")).length >= 1,
     );
     await go("/");
     check(
@@ -671,7 +714,7 @@ try {
         : true;
     check(
       "video de portada " + format,
-      new RegExp(`atardecer-${format}\\.(mp4|webm)$`).test(film.path) &&
+      new RegExp(`atardecer-${format}\\.(mp4|webm)$`).test(new URL(film.path).pathname) && /[?]v=[a-f0-9]{16}$/.test(film.path) &&
         film.width === dimensions[0] && film.height === dimensions[1] &&
         ratioOk && film.muted && film.loop,
       film,
@@ -843,16 +886,16 @@ try {
       const pr = pieceImg.getBoundingClientRect();
       return {
         vw,
-        heroSrc: heroImg.currentSrc.split("/").at(-1),
+        heroSrc: new URL(heroImg.currentSrc).pathname.split("/").at(-1),
         heroNatW: hd.w,
         heroNatH: hd.h,
-        edSrc: edImg.currentSrc.split("/").at(-1),
+        edSrc: new URL(edImg.currentSrc).pathname.split("/").at(-1),
         edNatW: ed.w,
         edNatH: ed.h,
-        stSrc: stImg.currentSrc.split("/").at(-1),
+        stSrc: new URL(stImg.currentSrc).pathname.split("/").at(-1),
         stNatW: sd.w,
         stNatH: sd.h,
-        pieceSrc: pieceImg.currentSrc.split("/").at(-1),
+        pieceSrc: new URL(pieceImg.currentSrc).pathname.split("/").at(-1),
         pieceNatW: pd.w,
         pieceRenW: Math.round(pr.width),
       };
@@ -1400,11 +1443,17 @@ try {
   deliberate = true;
   await page.setCacheEnabled(false);
   await page.setRequestInterception(true);
-  page.on("request", (r) =>
-    /kanaas-1-(410|720|960|1200)\.webp/.test(r.url())
-      ? r.abort()
-      : r.continue(),
-  );
+  const mainPhoto = "/img/" + products[0].id + "-" + products[0].galleryOrder[0] + "-";
+  const backupPhoto = mainPhoto + "176.webp";
+  const blockedPhotos = new Set();
+  page.on("request", (r) => {
+    const file = new URL(r.url()).pathname;
+    if (file.startsWith(mainPhoto) && file.endsWith(".webp") && file !== backupPhoto) {
+      blockedPhotos.add(file);
+      return r.abort();
+    }
+    return r.continue();
+  });
   await go(products[0].path);
   await rest(500);
   const fallback = await page.$eval(".photo img", (el) => [
@@ -1414,7 +1463,8 @@ try {
   ]);
   check(
     "foto alternativa",
-    fallback[0] === "true" && fallback[1] > 0,
+    blockedPhotos.size > 0 && fallback[0] === "true" && fallback[1] > 0 &&
+      new URL(fallback[2]).pathname === backupPhoto,
     fallback,
   );
   check(

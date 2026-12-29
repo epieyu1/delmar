@@ -29,7 +29,11 @@ if (!/^https:\/\/[a-z0-9.-]+$/i.test(url) || !/^https?:\/\/[a-z0-9.:-]+$/i.test(
   throw new Error("Configuración de origen inválida: SUPABASE_URL y PUBLIC_SITE_URL deben ser URLs válidas.");
 }
 
-if (apikey.startsWith("sb_secret_") || apikey.includes("service_role")) {
+if (
+  apikey.startsWith("sb_secret_") ||
+  apikey.includes("service_role") ||
+  /[<>"'\s]/.test(apikey)
+) {
   throw new Error(
     "Seguridad: SUPABASE_PUBLISHABLE_KEY no puede contener una llave secreta o service_role.",
   );
