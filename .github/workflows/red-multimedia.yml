@@ -62,9 +62,9 @@ jobs:
               page.on("request",r=>r.url().startsWith(url+"/")||r.url().startsWith("data:")?r.continue():r.abort());
               for(const product of products){
                 await page.goto(url+product.path);
-                const count=await page.$eval(target,images=>images.length);
+                const count=await page.$$eval(target,images=>images.length);
                 assert.equal(count,4);
-                const before=await page.$eval(target,images=>images.filter(img=>img.naturalWidth>0).length);
+                const before=await page.$$eval(target,images=>images.filter(img=>img.naturalWidth>0).length);
                 for(let j=0;j<count;j++){
                   await page.evaluate((s,i)=>document.querySelectorAll(s)[i].closest(".tile").scrollIntoView({behavior:"instant",block:"center"}),target,j);
                   await page.waitForFunction((s,i)=>{
@@ -72,7 +72,7 @@ jobs:
                     return img.complete&&img.naturalWidth>0&&b.width>0&&b.bottom>0&&b.top<innerHeight&&getComputedStyle(img).visibility==="visible";
                   }, {timeout:7000},target,j);
                 }
-                const seen=await page.$eval(target,async images=>{
+                const seen=await page.$$eval(target,async images=>{
                   await Promise.all(images.map(img=>img.decode()));
                   return images.map(img=>[new URL(img.currentSrc).pathname,img.naturalWidth,img.naturalHeight]);
                 });
