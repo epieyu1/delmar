@@ -153,7 +153,8 @@ try {
           await page.waitForFunction(() => document.querySelector(".landscape-video").paused);
           await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
           await page.waitForFunction(() => !document.querySelector(".landscape-video").paused);
-          const ok = new RegExp(`atardecer-${format}\\.(mp4|webm)$`).test(state.source) &&
+          const ok = new RegExp(`atardecer-${format}\\.(mp4|webm)$`).test(new URL(state.source).pathname) &&
+            /[?]v=[a-f0-9]{16}$/.test(state.source) &&
             state.width === videoWidth && state.height === videoHeight && state.muted;
           report.videos.push({ format, ...state, ok });
           if (!ok) results.errors.push([name, width, "video", state]);

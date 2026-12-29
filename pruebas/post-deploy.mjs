@@ -107,6 +107,18 @@ record(
   `status=${catalog.status}`,
 );
 
+for (const catPath of ["/catalogo/mochilas/", "/catalogo/bolsos/"]) {
+  const catPage = await request(catPath);
+  const catHtml = catPage.text();
+  record(
+    `5b. Categoría ${catPath} HTTP 200`,
+    catPage.status === 200 &&
+      catHtml.includes("CollectionPage") &&
+      catHtml.includes("BreadcrumbList"),
+    `status=${catPage.status}`,
+  );
+}
+
 // 3. Ficha de un producto real + enlace comercial WhatsApp sin enviar mensajes
 const sampleProduct = embeddedItems[0];
 if (sampleProduct?.path) {

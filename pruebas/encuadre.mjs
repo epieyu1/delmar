@@ -46,7 +46,8 @@ export async function inspeccionarEncuadre(profile) {
     ok: valid(still) && valid(film) && sameBounds(paisaje) &&
       style.scale === "none" && style.translate === "none" &&
       style.animationName === "none" &&
-      new RegExp(`atardecer-${profile}\\.(mp4|webm)$`).test(video.currentSrc) &&
+      new RegExp(`atardecer-${profile}\\.(mp4|webm)$`).test(new URL(video.currentSrc).pathname) &&
+      /[?]v=[a-f0-9]{16}$/.test(video.currentSrc) &&
       video.videoWidth === expectedWidth && video.videoHeight === expectedWidth * 9 / 16 &&
       video.hasAttribute("data-ready") && !video.paused,
     still, film, source: video.currentSrc,

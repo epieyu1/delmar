@@ -44,7 +44,14 @@ const normalize = (s) =>
     .trim();
 function matches(item, query) {
   const text = normalize(
-    [item.title, item.category, item.desc, item.name, ...item.views].join(" "),
+    [
+      item.title,
+      item.category,
+      item.desc,
+      item.name,
+      item.keywords || "",
+      ...item.views,
+    ].join(" "),
   );
   return normalize(query)
     .split(/\s+/)
@@ -69,9 +76,7 @@ function activeLink() {
   const active =
     location.pathname === "/"
       ? "/" +
-        (["historia", "oficio"].includes(sections.at(-1)?.id)
-          ? "#" + sections.at(-1).id
-          : "")
+        (sections.at(-1)?.id === "historia" ? "#historia" : "")
       : "/catalogo/";
   $$("header nav a").forEach((link) => {
     if (link.getAttribute("href") === active)
@@ -141,7 +146,7 @@ function renderBag() {
     const view = bag.get(item.id);
     link.href = item.path + viewQuery(item, view);
     const img = new Image(70, 82);
-    img.src = "/img/" + item.id + "-" + view + "-176.webp";
+    img.src = item.thumbnails[view - 1];
     img.alt = "";
     const label = document.createElement("span");
     const price = document.createElement("small");
@@ -254,13 +259,56 @@ function carousel(root, change) {
     { passive: true },
   );
 }
+// Las diapositivas superpuestas están a la misma distancia del viewport.
+// Solo se prepara la próxima, dejando acabar la primera pintura y la transición.
+function loadImage(container) {
+  const img = container && $("img", container);
+  if (img?.loading === "lazy") img.loading = "eager";
+  return img;
+}
+function scheduleSlide(next, delay, advance) {
+  let cancelled = false;
+  let timer = setTimeout(() => {
+    const img = loadImage(next);
+    timer = setTimeout(async () => {
+      try {
+        await img.decode();
+      } catch {
+        // La fuente pudo cambiar al girar el teléfono o al reintentar una foto.
+      }
+      if (!cancelled) advance(img.complete && img.naturalWidth > 0);
+    }, delay / 2);
+  }, delay / 2);
+  return () => {
+    cancelled = true;
+    clearTimeout(timer);
+  };
+}
+function prepareNearby(selector, margin) {
+  const sections = $$(selector);
+  if (!sections.length) return null;
+  const nearby = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      const section = entry.target;
+      $$("img", section).forEach((img) => { img.loading = "eager"; });
+      nearby.unobserve(section);
+    }
+  }, { rootMargin: margin + "px 0px" });
+  sections.forEach((section) => nearby.observe(section));
+  return nearby;
+}
+prepareNearby(".band-quote, .band-best", 480);
+const nearbyTiles = prepareNearby(".catalog .card:nth-child(n+5) .tile, .detail .tile", 240);
 function heroVideo(hero, reducedMotion) {
   const video = $(".landscape-video", hero);
   const portrait = matchMedia("(max-width: 710px) and (max-aspect-ratio: 4/5)");
   const tablet = matchMedia("(max-aspect-ratio: 6/5)");
   const laptop = matchMedia("(max-width: 1536px)");
   const retina = matchMedia("(min-width: 1024px) and (min-resolution: 1.5dppx)");
-  let forceMp4 = video.canPlayType?.('video/webm; codecs="vp9,opus"') !== "probably";
+  const files = JSON.parse(video.dataset.files);
+  const connection = navigator.connection;
+  let forceMp4 = !video.canPlayType('video/webm; codecs="vp9,opus"');
   let unlocked = false;
   let visible = false;
   let ready = false;
@@ -274,9 +322,10 @@ function heroVideo(hero, reducedMotion) {
           ? "laptop"
           : "escritorio";
   const source = () =>
-    "/video/atardecer-" + profile() + (forceMp4 ? ".mp4" : ".webm");
+    files[profile() + (forceMp4 ? ".mp4" : ".webm")];
   function sync() {
-    const wantsVideo = !reducedMotion.matches;
+    const saveData = connection?.saveData || /^(slow-2g|2g|3g)$/.test(connection?.effectiveType);
+    const wantsVideo = !reducedMotion.matches && (!saveData || unlocked);
     if (!ready || !visible || !wantsVideo || document.hidden) {
       video.pause();
       return;
@@ -293,10 +342,7 @@ function heroVideo(hero, reducedMotion) {
   const unlockSound = () => {
     if (!unlocked) {
       unlocked = true;
-      video.muted = false;
-      if (video.paused && !reducedMotion.matches && visible) {
-        video.play().catch(() => {});
-      }
+      sync();
     }
   };
   window.addEventListener("pointerdown", unlockSound, { once: true, passive: true });
@@ -330,18 +376,43 @@ function heroVideo(hero, reducedMotion) {
   tablet.addEventListener("change", resizeVideo);
   laptop.addEventListener("change", resizeVideo);
   retina.addEventListener("change", resizeVideo);
+  connection?.addEventListener?.("change", sync);
   reducedMotion.addEventListener("change", sync);
   document.addEventListener("visibilitychange", sync);
   new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting && entry.intersectionRatio >= 0.05;
     sync();
   }, { threshold: [0, 0.05] }).observe(hero);
-  const start = () => setTimeout(() => {
+  const start = () => requestAnimationFrame(() => {
     ready = true;
     sync();
-  }, 300);
+  });
   if (document.readyState === "complete") start();
   else window.addEventListener("load", start, { once: true });
+}
+function bindCarouselPause(root, onState) {
+  let hovered = false;
+  let focused = false;
+  const sync = () => onState(hovered || focused);
+  root.addEventListener("pointerenter", (e) => {
+    if (e.pointerType !== "mouse") return;
+    hovered = true;
+    sync();
+  });
+  root.addEventListener("pointerleave", (e) => {
+    if (e.pointerType !== "mouse") return;
+    hovered = false;
+    sync();
+  });
+  root.addEventListener("focusin", () => {
+    focused = true;
+    sync();
+  });
+  root.addEventListener("focusout", (e) => {
+    if (e.relatedTarget && root.contains(e.relatedTarget)) return;
+    focused = false;
+    sync();
+  });
 }
 const hero = $(".hero");
 if (hero) {
@@ -417,6 +488,7 @@ if (hero) {
       const pos = ((i - current + n + 2) % n) - 2;
       el.dataset.pos = pos;
       el.inert = Math.abs(pos) > (mobile.matches ? 0 : 1);
+      if (!el.inert) loadImage(el);
       el.setAttribute(
         "aria-label",
         (pos ? "Centrar " : "Ver ") + el.dataset.title,
@@ -431,21 +503,40 @@ if (hero) {
     if (refocus) selected.focus({ preventScroll: true });
     if (resetAuto) restartAuto();
   }
-  let autoTimer = 0;
+  let cancelAuto;
   let heroInView = true;
+  let heroPaused = false;
   function stopAuto() {
-    clearInterval(autoTimer);
-    autoTimer = 0;
+    cancelAuto?.();
   }
   function restartAuto() {
     stopAuto();
-    if (reducedMotion.matches || document.hidden || !heroInView) return;
-    autoTimer = setInterval(() => {
-      if (!start && !reducedMotion.matches && !document.hidden && heroInView) {
+    if (
+      reducedMotion.matches ||
+      document.hidden ||
+      !heroInView ||
+      heroPaused ||
+      frames.length < 2
+    )
+      return;
+    cancelAuto = scheduleSlide(frames[(current + 1) % frames.length], 5200, (ready) => {
+      if (
+        ready &&
+        !start &&
+        !reducedMotion.matches &&
+        !document.hidden &&
+        heroInView &&
+        !heroPaused
+      )
         move(1);
-      }
-    }, 5200);
+      restartAuto();
+    });
   }
+  bindCarouselPause(hero, (paused) => {
+    heroPaused = paused;
+    if (paused) stopAuto();
+    else restartAuto();
+  });
   new IntersectionObserver(([entry]) => {
     heroInView = entry.isIntersecting && entry.intersectionRatio >= 0.15;
     if (heroInView) restartAuto();
@@ -486,7 +577,10 @@ if (hero) {
     if (e.pointerId !== start?.id) return;
     const dx = e.clientX - start.x;
     if (Math.abs(dx) < 7 && !suppress) return;
-    if (!suppress) scene.setPointerCapture(e.pointerId);
+    if (!suppress) {
+      loadImage(frames[(current + (dx > 0 ? -1 : 1) + frames.length) % frames.length]);
+      scene.setPointerCapture(e.pointerId);
+    }
     suppress = true;
     const shift = Math.max(-110, Math.min(110, dx * 0.55));
     scene.style.setProperty("--shift", shift + "px");
@@ -533,9 +627,16 @@ if (editorialRoot) {
   const eBtn = $(".editorial-btn", editorialRoot);
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   let eIndex = 0;
-  let eTimer = 0;
+  let cancelEditorial;
   let eFadeTimer = 0;
   let eVisible = false;
+  let ePaused = false;
+  // Empezar al acercarse con el primer desplazamiento o al entrar directamente
+  // en la sección. En reposo la portada solo necesita las fotos visibles.
+  function prepareEditorial() {
+    loadImage(eSlides[eIndex]);
+  }
+  window.addEventListener("scroll", prepareEditorial, { once: true, passive: true });
   function showEditorial(next) {
     if (!eSlides.length) return;
     eIndex = (next + eSlides.length) % eSlides.length;
@@ -559,17 +660,39 @@ if (editorialRoot) {
     }
   }
   function stopEditorial() {
-    clearInterval(eTimer);
-    eTimer = 0;
+    cancelEditorial?.();
   }
   function startEditorial() {
     stopEditorial();
-    if (reduced.matches || document.hidden || !eVisible || eSlides.length < 2)
+    if (
+      reduced.matches ||
+      document.hidden ||
+      !eVisible ||
+      ePaused ||
+      eSlides.length < 2
+    )
       return;
-    eTimer = setInterval(() => showEditorial(eIndex + 1), 5600);
+    const next = (eIndex + 1) % eSlides.length;
+    cancelEditorial = scheduleSlide(eSlides[next], 5600, (ready) => {
+      if (
+        ready &&
+        eVisible &&
+        !document.hidden &&
+        !reduced.matches &&
+        !ePaused
+      )
+        showEditorial(next);
+      startEditorial();
+    });
   }
+  bindCarouselPause(editorialRoot, (paused) => {
+    ePaused = paused;
+    if (paused) stopEditorial();
+    else startEditorial();
+  });
   new IntersectionObserver(
     ([entry]) => {
+      if (entry.isIntersecting) prepareEditorial();
       eVisible = entry.isIntersecting && entry.intersectionRatio >= 0.15;
       if (eVisible) startEditorial();
       else stopEditorial();
@@ -589,9 +712,12 @@ if (editorialRoot) {
 const filter = $("#filter");
 if (filter) {
   const params = new URLSearchParams(location.search);
-  let category = params.get("tipo") || "Todas";
   const tabs = $$("[data-category]");
-  if (!tabs.some((b) => b.dataset.category === category)) category = "Todas";
+  const preset =
+    $('[data-category][aria-pressed="true"]')?.dataset.category || "Todas";
+  const basePath = location.pathname;
+  let category = params.get("tipo") || preset;
+  if (!tabs.some((b) => b.dataset.category === category)) category = preset;
   filter.value = params.get("q") || "";
   const update = () => {
     let n = 0;
@@ -605,13 +731,36 @@ if (filter) {
       card.hidden = !matchCat || !matches(p, filter.value);
       if (!card.hidden) n++;
     }
+    for (const card of $$(".card:not([hidden])")) {
+      const lazy = $$("img[loading='lazy']", card);
+      if (!lazy.length) continue;
+      if (card.getBoundingClientRect().top < innerHeight + 240) {
+        lazy.forEach((img) => {
+          img.loading = "eager";
+        });
+      } else if (nearbyTiles) {
+        const tile = $(".tile", card);
+        if (tile) nearbyTiles.observe(tile);
+      }
+    }
     $(".results span").textContent = n
       ? n + (n === 1 ? " pieza" : " piezas")
       : "No hay piezas con estos filtros.";
     $(".reset").hidden = !filter.value && category === "Todas";
     const url = new URL(location.href);
+    let tipoParam = "";
+    if (preset !== "Todas") {
+      if (category === preset) {
+        url.pathname = basePath;
+      } else {
+        url.pathname = "/catalogo/";
+        tipoParam = category === "Todas" ? "" : category;
+      }
+    } else {
+      tipoParam = category === "Todas" ? "" : category;
+    }
     for (const [key, v] of Object.entries({
-      tipo: category === "Todas" ? "" : category,
+      tipo: tipoParam,
       q: filter.value,
     })) {
       if (v) url.searchParams.set(key, v);
@@ -643,6 +792,7 @@ if (zoom) {
     (item) => item.path === location.pathname.replace(/index\.html$/, ""),
   );
   const zoomBtn = $(".zoom-scroll button");
+  const embroidery = $("[data-embroidery]");
   let index = 0;
   function zoomImage() {
     zoomBtn.setAttribute("aria-pressed", "false");
@@ -654,6 +804,7 @@ if (zoom) {
     index = (i + photos.length) % photos.length;
     const view = p.galleryOrder[index];
     const label = p.views[view - 1];
+    if (embroidery) embroidery.href = photos[index].href;
     photos.forEach((el, j) => (el.hidden = j !== index));
     if (focused) photos[index].focus();
     thumbs.forEach((el, j) => el.setAttribute("aria-current", j === index));
@@ -692,13 +843,16 @@ if (zoom) {
         select(i);
       }),
   );
-  for (const el of photos)
-    el.onclick = (e) => {
-      e.preventDefault();
-      zoomImage();
-      zoom.showModal();
-    };
-  zoom.onclose = () => photos[index].focus({ preventScroll: true });
+  let zoomTrigger;
+  function openZoom(e) {
+    e.preventDefault();
+    zoomTrigger = e.currentTarget;
+    zoomImage();
+    zoom.showModal();
+  }
+  for (const el of photos) el.onclick = openZoom;
+  if (embroidery) embroidery.onclick = openZoom;
+  zoom.onclose = () => (zoomTrigger === embroidery ? embroidery : photos[index]).focus({ preventScroll: true });
   zoomBtn.onclick = (e) => {
     const expanded = zoomBtn.getAttribute("aria-pressed") !== "true";
     const rect = zoomBtn.getBoundingClientRect();

@@ -1,3 +1,5 @@
+import { asset } from "../herramientas/activos.mjs";
+import sizes from "../herramientas/medidas.json" with { type: "json" };
 import {
   products,
   slides,
@@ -12,6 +14,15 @@ import {
 } from "./catalogo.mjs";
 
 const filament = `<svg aria-hidden="true" viewBox="0 0 68 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 7C20 -5 48 18 59 5C63 0 52 1 57 6Q60 10 66 7"/></svg>`;
+
+// En .cats-grid las tres fotos ocupan la columna completa hasta 60rem.
+// Con object-fit: cover, una foto horizontal necesita cubrir también el alto.
+function categorySizes(key) {
+  const { width, height } = sizes[key];
+  const required = (slot, ratio) =>
+    Math.ceil(slot * Math.max(1, (width / height) * ratio) * 100) / 100;
+  return `(max-width: 60rem) ${required(30, 1.05)}vw, ${required(6.2, 1.12)}rem`;
+}
 
 export function cover({ img, editorialImg, storyImg, icon, arrows, cards, escape }) {
   const stages = [0, 1, 2, -2, -1];
@@ -30,7 +41,7 @@ export function cover({ img, editorialImg, storyImg, icon, arrows, cards, escape
         const eff = effectivePrice(p);
         const pos = stages[i % stages.length];
         return `<a class="frame" data-piece="${escape(pic)}" data-pos="${pos}" href="${escape(p.path)}" draggable="false" ${Math.abs(pos) > 1 ? "inert" : ""} aria-label="${i ? "Centrar" : "Ver"} ${escape(p.title)}" data-title="${escape(p.title)}" data-price="${escape(money(eff.currentPrice))}" data-wa="${escape(wa(p))}">
- ${img("pieza-" + pic, "Recreación de " + p.title, `(max-width: 710px) ${pic === "sombrero" ? 72 : 58}vw, (max-width: 1650px) 30vw, 560px`, !i)}
+ ${img("pieza-" + pic, "Recreación de " + p.title, `(max-width: 710px) ${pic === "sombrero" ? 78 : 66}vw, (max-width: 2080px) 26vw, 541px`, !i)}
  </a>`;
       },
     )
@@ -40,18 +51,26 @@ export function cover({ img, editorialImg, storyImg, icon, arrows, cards, escape
   const promoBand = promo
     ? `<aside class="promo-strip" aria-label="Promoción vigente"><div class="wrap"><p><strong>${escape(promo.title)}:</strong> ${escape(promo.banner_text)}</p></div></aside>`
     : "";
+  const videos = Object.fromEntries(
+    ["movil", "tableta", "laptop", "escritorio"].flatMap((profile) =>
+      ["webm", "mp4"].map((format) => {
+        const file = profile + "." + format;
+        return [file, asset("/video/atardecer-" + file)];
+      }),
+    ),
+  );
   const hero = `${promoBand}<section aria-label="Piezas de Del Mar" aria-roledescription="carrusel" class="hero">
  <div class="landscape" aria-hidden="true"><picture>
-  <source media="(max-width: 710px) and (max-aspect-ratio: 4/5)" srcset="/img/atardecer-movil.webp">
-  <source media="(max-aspect-ratio: 6/5)" srcset="/img/atardecer-tableta.webp">
-  <img src="/img/atardecer-escritorio.webp" srcset="/img/atardecer-laptop.webp 1440w, /img/atardecer-escritorio.webp 1920w, /img/atardecer-escritorio-2560.webp 2560w" sizes="100vw" width="1920" height="1080" alt="" fetchpriority="high">
- </picture><video class="landscape-video" muted loop playsinline preload="none" tabindex="-1"></video></div>
+  <source media="(max-width: 710px) and (max-aspect-ratio: 4/5)" srcset="${asset("/img/atardecer-movil.webp")}">
+  <source media="(max-aspect-ratio: 6/5)" srcset="${asset("/img/atardecer-tableta.webp")}">
+  <img src="${asset("/img/atardecer-escritorio.webp")}" srcset="${asset("/img/atardecer-laptop.webp")} 1440w, ${asset("/img/atardecer-escritorio.webp")} 1920w, ${asset("/img/atardecer-escritorio-2560.webp")} 2560w" sizes="100vw" width="1920" height="1080" alt="" fetchpriority="high">
+ </picture><video class="landscape-video" data-files="${escape(JSON.stringify(videos))}" muted loop playsinline preload="none" tabindex="-1"></video></div>
  <div class="copy"><h1>Artesanías Wayúu</h1>
  <p class="lead">${filament}<span class="lead-copy"><span class="lead-accent">Hechas a mano</span> en La Guajira, Colombia</span>${filament}</p></div>
  <div class="scene"><div class="pieces">${frames}</div><div class="switch js">${arrows("Pieza")}</div></div>
  <div class="sand">
  <div aria-live="polite" aria-atomic="true"><a class="spot" href="${escape(p.path)}"><strong>${escape(p.title)}</strong><span>${escape(money(effectivePrice(p).currentPrice))}</span>${icon("up")}</a></div>
- <div class="hero-actions"><a href="${escape(wa(p))}" class="pill explore">${icon("whatsapp")} Pedir pieza</a></div></div>
+ <div class="hero-actions"><a href="${escape(wa(p))}" class="pill explore" rel="noopener noreferrer">${icon("whatsapp")} Pedir pieza</a></div></div>
  </section>`;
   const pickCat = (cat) => products.find((item) => item.category === cat) || products[0];
   const categories = [
@@ -59,7 +78,7 @@ export function cover({ img, editorialImg, storyImg, icon, arrows, cards, escape
       title: "Mochilas",
       desc: "Tejidas a mano en La Guajira.",
       cta: "Ver mochilas",
-      href: "/catalogo/?tipo=Mochilas",
+      href: "/catalogo/mochilas/",
       photo: pickCat("Mochilas").id + "-1",
       alt: pickCat("Mochilas").views[0],
     },
@@ -67,7 +86,7 @@ export function cover({ img, editorialImg, storyImg, icon, arrows, cards, escape
       title: "Bolsos",
       desc: "Diseños compactos con detalles únicos.",
       cta: "Ver bolsos",
-      href: "/catalogo/?tipo=Bolsos",
+      href: "/catalogo/bolsos/",
       photo: pickCat("Bolsos").id + "-1",
       alt: pickCat("Bolsos").views[0],
     },
@@ -83,7 +102,7 @@ export function cover({ img, editorialImg, storyImg, icon, arrows, cards, escape
   const bandCats = `<section id="coleccion" class="band-cats"><div class="wrap"><div class="cats-grid">${categories
     .map(
       (c) => `<a class="cat-card" href="${c.href}">
-  <span class="cat-img">${img(c.photo, c.alt, "(max-width: 710px) 28vw, 12vw")}</span>
+  <span class="cat-img">${img(c.photo, c.alt, categorySizes(c.photo))}</span>
   <span class="cat-copy"><strong>${c.title}</strong><small class="cat-desc">${c.desc}</small><span class="cat-cta"><span class="only-desktop">${c.cta}</span><span class="only-mobile">Ver</span> ${icon("arrow")}</span></span>
  </a>`,
     )
@@ -144,6 +163,6 @@ export function cover({ img, editorialImg, storyImg, icon, arrows, cards, escape
   </figcaption>
  </figure>
 </div></div></section>`;
-  const questions = `<section id="preguntas"><div class="wrap questions"><div><h2>Preguntas frecuentes</h2><a class="text-link" href="${escape(general)}">${icon("whatsapp")} Hablar con Del Mar</a></div><div>${faq.map(([q, a]) => `<details><summary>${escape(q)}${icon("plus")}</summary><p>${escape(a)}</p></details>`).join("")}</div></div></section>`;
+  const questions = `<section id="preguntas"><div class="wrap questions"><div><h2>Preguntas frecuentes</h2><a class="text-link" href="${escape(general)}" rel="noopener noreferrer">${icon("whatsapp")} Hablar con Del Mar</a></div><div>${faq.map(([q, a]) => `<details><summary>${escape(q)}${icon("plus")}</summary><p>${escape(a)}</p></details>`).join("")}</div></div></section>`;
   return [hero, bandCats, bandEditorial, bandPillars, bandBest, founderQuote, questions].join("");
 }

@@ -77,6 +77,11 @@ jobs:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
         run: node pruebas/gauntlet.mjs evidencia/ci
 
+      - name: Ejecutar prueba de nitidez de categorías y carga diferida
+        env:
+          CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}
+        run: node pruebas/carga.mjs evidencia/ci/carga
+
       - name: Ejecutar auditoría Lighthouse (6 vistas mobile/desktop y Core Web Vitals)
         env:
           CHROME_PATH: ${{ steps.chrome.outputs.chrome-path }}

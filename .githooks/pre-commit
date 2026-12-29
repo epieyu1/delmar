@@ -1,0 +1,10 @@
+#!/usr/bin/env sh
+set -eu
+
+branch="$(git symbolic-ref --quiet --short HEAD 2>/dev/null || true)"
+
+if [ "$branch" = "main" ]; then
+  echo "ERROR [Del Mar CI/CD]: Los commits directos en 'main' están bloqueados por política obligatoria de Del Mar." >&2
+  echo "Crea una rama 'feat/...' o 'fix/...' desde 'main' y abre un Pull Request hacia 'main'." >&2
+  exit 1
+fi
