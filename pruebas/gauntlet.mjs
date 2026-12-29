@@ -1400,11 +1400,17 @@ try {
   deliberate = true;
   await page.setCacheEnabled(false);
   await page.setRequestInterception(true);
-  page.on("request", (r) =>
-    /kanaas-1-(410|720|960|1200)\.webp/.test(r.url())
-      ? r.abort()
-      : r.continue(),
-  );
+  const mainPhoto = "/img/" + products[0].id + "-" + products[0].galleryOrder[0] + "-";
+  const backupPhoto = mainPhoto + "176.webp";
+  const blockedPhotos = new Set();
+  page.on("request", (r) => {
+    const file = new URL(r.url()).pathname;
+    if (file.startsWith(mainPhoto) && file.endsWith(".webp") && file !== backupPhoto) {
+      blockedPhotos.add(file);
+      return r.abort();
+    }
+    return r.continue();
+  });
   await go(products[0].path);
   await rest(500);
   const fallback = await page.$eval(".photo img", (el) => [
@@ -1414,7 +1420,8 @@ try {
   ]);
   check(
     "foto alternativa",
-    fallback[0] === "true" && fallback[1] > 0,
+    blockedPhotos.size > 0 && fallback[0] === "true" && fallback[1] > 0 &&
+      new URL(fallback[2]).pathname === backupPhoto,
     fallback,
   );
   check(

@@ -21,15 +21,15 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-      - name: Reutilizar únicamente los videos y pósters ya verificados
+      - name: Reutilizar los medios de la misma compilación
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          gh run download 52331304799 --repo "$GITHUB_REPOSITORY" -n delmar-multimedia -D "$RUNNER_TEMP/base"
-          mkdir -p dist/img
-          cp -R "$RUNNER_TEMP/base/dist/video" dist/
-          cp "$RUNNER_TEMP"/base/dist/img/atardecer-*.webp dist/img/
+          gh run download 52435329920 --repo "$GITHUB_REPOSITORY" -n tienda-completa -D "$RUNNER_TEMP/base"
+          cp -R "$RUNNER_TEMP/base/dist" .
+          cp "$RUNNER_TEMP/base/herramientas/medidas.json" herramientas/
+          test "$(cat dist/build.txt)" = 2e1138ddf613
       - name: Instalar y verificar
         run: |
           npm ci
@@ -68,4 +68,191 @@ jobs:
             dist/
             herramientas/medidas.json
             evidencia/tienda/
+          retention-days: 14
+  comparacion:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 16
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Recuperar la compilación exacta con sus pruebas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          gh run download 52435329920 --repo "$GITHUB_REPOSITORY" -n tienda-completa -D "$RUNNER_TEMP/ronda"
+          cp -R "$RUNNER_TEMP/ronda/dist" .
+          cp -R "$RUNNER_TEMP/ronda/evidencia" .
+          cp "$RUNNER_TEMP/ronda/herramientas/medidas.json" herramientas/
+          cmp dist/build.txt evidencia/tienda/build.txt
+          npm ci
+      - name: Verificar los dos videos pendientes de producción
+        id: clips
+        continue-on-error: true
+        run: |
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          import {execFileSync,spawnSync} from "node:child_process";
+          const base="https://delmar-eta.vercel.app";
+          const headers={};
+          const out=[];
+          fs.mkdirSync("evidencia/red",{recursive:true});
+          for(const name of ["tableta.mp4","escritorio.webm"]){
+           const url=base+"/video/atardecer-"+name;
+           const range=async (start,end)=>fetch(url,{headers:{Range:"bytes="+start+"-"+end},signal:AbortSignal.timeout(30000)});
+           let t=Date.now(),data,fullError,how="completo";
+           try{
+            const r=await fetch(url,{signal:AbortSignal.timeout(45000)});
+            if(!r.ok)throw Error("HTTP "+r.status);
+            data=Buffer.from(await r.arrayBuffer());
+           }catch(err){
+            fullError=err.message; how="por rangos";t=Date.now();
+            const chunks=[];
+            let size=1;
+            for(let start=0;start<size;start+=524288){
+             const r=await range(start,start+524287);
+             if(r.status!==206)throw Error("Rango "+r.status);
+             const h=r.headers.get('content-range');size=Number(h.split("/")[1]);
+             if(!h.startsWith("bytes "+start+"-")||!Number.isSafeInteger(size)||size>10000000)throw Error(h);
+             chunks.push(Buffer.from(await r.arrayBuffer()));
+            }
+            data=Buffer.concat(chunks);if(data.length!==size)throw Error("Incompleto");
+           }
+           const ms=Date.now()-t;
+           fs.writeFileSync(name,data);
+           const ff="./node_modules/ffmpeg-static/ffmpeg";
+           execFileSync(ff,["-v","error","-xerror","-i",name,"-f","null","-"]);
+           const info=spawnSync(ff,["-hide_banner","-i",name],{encoding:"utf8"}).stderr;
+           const streams=info.split("\n").filter(l=>/Stream .*?(Video|Audio):/.test(l)).map(l=>l.trim().slice(0,170));
+           const item={name,how,ms,fullError,bytes:data.length,streams};
+           console.log("VIDEO",JSON.stringify(item));out.push(item);
+           fs.unlinkSync(name);
+           fs.writeFileSync('evidencia/red/reintentos.json',JSON.stringify(out,null,2));
+          }
+          JS
+      - name: Comparar todos los recorridos con los mismos recursos y Chrome
+        run: |
+          set -eu
+          mkdir -p evidencia/base/dist
+          git archive 98c068a8a11c68f2bc3d18550270c1d0b98c6927 src herramientas | tar -x -C evidencia/base
+          ln -s "$PWD/node_modules" evidencia/base/node_modules
+          ln -s "$PWD/originales" evidencia/base/originales
+          ln -s "$PWD/dist/img" evidencia/base/dist/img
+          ln -s "$PWD/dist/video" evidencia/base/dist/video
+          (cd evidencia/base && node herramientas/build.mjs)
+          node --input-type=module <<'JS'
+          import fs from "node:fs";
+          import {execFileSync} from "node:child_process";
+          import puppeteer from "puppeteer-core";
+          import {serve} from "./herramientas/serve.mjs";
+          import {products} from "./src/catalogo.mjs";
+          const prod = "https://delmar-eta.vercel.app";
+          const folder = "evidencia/red/";
+          fs.mkdirSync(folder,{recursive:true});
+          const save = (file,data) => fs.writeFileSync(folder+file+".json",JSON.stringify(data,null,2));
+          const log=(key,x)=>console.log(key+" "+JSON.stringify(x));
+          const wait=ms=>new Promise(r=>setTimeout(r,ms));
+          const get=async url=>{
+            for(let i=0;i<3;i++){
+              try {
+                const res=await fetch(url,{redirect:"manual",signal:AbortSignal.timeout(18000)});
+                if(res.status<500||i===2)return res;
+                await res.body?.cancel();
+              }catch(e){if(i===2)throw e;}
+              await wait(350);
+            }
+          };
+          const deployed=await get(prod+"/build.txt");
+          const build=(await deployed.text()).trim();
+          if(build!=="d7962f9e93dd")throw Error("Producción cambió, revisar antes de comparar");
+          const {server,url:ci}=await serve();
+          const localBuild=fs.readFileSync("dist/build.txt","utf8");
+          const cwd=process.cwd();
+          process.chdir("evidencia/base");
+          const {serve:original}=await import("./evidencia/base/herramientas/serve.mjs");
+          const base=await original();
+          process.chdir(cwd);
+          log("VERSION",{build,localBuild});
+          const targets={base:base.url,rama:ci,vercel:prod};
+          const browser=await puppeteer.launch({executablePath:"/usr/bin/google-chrome",args:["--no-sandbox","--disable-setuid-sandbox"]});
+          const reports=[];
+          const modes={movil:[390,844,2,8,80],escritorio:[1440,900,1,25,40]};
+          async function measure(name,mode,path,repeat){
+           const [width,height,dpr,mbps,latency]=modes[mode];
+           const context=await browser.createBrowserContext();
+           try{
+           const page=await context.newPage();
+           page.setDefaultNavigationTimeout(30000);
+           await page.setViewport({width,height,deviceScaleFactor:dpr,isMobile:mode==="movil"});
+           const cdp=await page.createCDPSession();
+           await cdp.send("Network.enable");
+           await cdp.send("Network.setBlockedURLs",{urls:["*supabase.co/*","*vercel.live/*"]});
+           await cdp.send("Network.emulateNetworkConditions",{offline:false,latency,downloadThroughput:mbps*125000,uploadThroughput:250000,connectionType:mode==="movil"?"cellular4g":"wifi"});
+           await page.evaluateOnNewDocument(()=>{
+              const data=window.__timings={lcp:null,cls:0,poster:null,frame:null,firstPaint:null,play:null};
+              new PerformanceObserver(list=>{for(const x of list.getEntries())data.lcp=x.startTime}).observe({type:"largest-contentful-paint",buffered:true});
+              new PerformanceObserver(list=>{for(const x of list.getEntries())if(!x.hadRecentInput)data.cls+=x.value}).observe({type:"layout-shift",buffered:true});
+              document.addEventListener("DOMContentLoaded",()=>{
+                 const v=document.querySelector("video"),poster=document.querySelector(".landscape img");
+                 if(poster)poster.decode().then(()=>data.poster=performance.now()).catch(()=>{});
+                 if(v){
+                   v.requestVideoFrameCallback(()=>{if(!data.frame)data.frame=performance.now()});
+                   v.addEventListener("playing",()=>{if(!data.play)data.play=performance.now()});
+                 }
+              });
+           });
+           let records=new Map(),errors=[];
+           cdp.on("Network.requestWillBeSent",e=>{if(e.request.url.startsWith(targets[name]+"/"))records.set(e.requestId,{p:new URL(e.request.url).pathname,bytes:0,cache:false})});
+           cdp.on("Network.requestServedFromCache",e=>{let r=records.get(e.requestId);if(r)r.cache=true});
+           cdp.on("Network.responseReceived",e=>{const r=records.get(e.requestId);if(!r)return;r.status=e.response.status;r.cache||=!!e.response.fromDiskCache;r.type=e.response.mimeType;r.bytes=e.response.encodedDataLength||0});
+           cdp.on("Network.dataReceived",e=>{const r=records.get(e.requestId);if(r)r.bytes+=e.encodedDataLength});
+           cdp.on("Network.loadingFinished",e=>{const r=records.get(e.requestId);if(r){r.bytes=e.encodedDataLength;r.finished=true}});
+           page.on("pageerror",e=>errors.push(e.message));
+           for(const visit of repeat?["fria","repetida"]:["fria"]){
+             records=new Map();errors=[];
+             const res=await page.goto(targets[name]+path,{waitUntil:"load"});
+             if(!(res.status()===200||(visit==="repetida"&&res.status()===304))||new URL(page.url()).pathname!==path)throw Error("Ruta inesperada "+path+" "+res.status());
+             if(path==="/")await page.waitForFunction(()=>performance.now()>=5000, {timeout:10000});
+             else {
+               await page.evaluate(()=>Promise.all([...document.images].filter(im=>im.getBoundingClientRect().top<innerHeight&&im.offsetWidth).map(im=>im.decode().catch(()=>{}))));
+               await wait(420);
+             }
+             const ui=await page.evaluate(()=>{
+               const nav=performance.getEntriesByType('navigation')[0];
+               const round=n=>n==null?null:Math.round(n);
+               const v=document.querySelector("video");
+               const t=window.__timings;
+               return {ttfb:round(nav.responseStart),load:round(nav.loadEventEnd),fcp:round(performance.getEntriesByName('first-contentful-paint')[0]?.startTime),lcp:round(t.lcp),cls:+t.cls.toFixed(4),poster:round(t.poster),frame:round(t.frame),play:round(t.play),profile:v?.currentSrc?.split("/").at(-1).split("?")[0],network:navigator.connection?.effectiveType,broken:[...document.images].filter(im=>im.offsetWidth&&im.getBoundingClientRect().top<innerHeight&&im.getBoundingClientRect().bottom>0&&!im.naturalWidth).length,at:round(performance.now())};
+             });
+             const requests=[...records.values()];
+             const bytes=rx=>requests.filter(x=>rx.test(x.p)&&!x.cache).reduce((n,r)=>n+r.bytes,0);
+             const result={name,mode,path,visit,status:res.status(),...ui,bytes:bytes(/./),media:bytes(/^\/(img|video)\//),images:bytes(/^\/img\//),video:bytes(/^\/video\//),cached:requests.filter(x=>x.cache).length,failed:requests.filter(x=>x.status>=400).length,errors:[...errors]};
+             reports.push({...result,requests});
+             save("visitas",reports);log("VISITA",result);
+             if(visit==="fria"&&repeat)await page.goto("about:blank");
+           }
+           }finally{await context.close()}
+          }
+          try{
+           for(const mode of Object.keys(modes)){
+             for(const name of ["base","rama","vercel"])await measure(name,mode,"/",name==="vercel");
+             for(const name of ["rama","base"])await measure(name,mode,"/catalogo/",false);
+             for(const p of products)for(const name of ["base","rama"])await measure(name,mode,p.path,false);
+           }
+          }finally{await browser.close();server.close();base.server.close()}
+          if(reports.some(x=>x.broken||x.failed||x.errors.length))process.exitCode=1;
+          JS
+          test "${{ steps.clips.outcome }}" = success
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: evidencia-tienda
+          path: |
+            evidencia/red/*.json
           retention-days: 14
