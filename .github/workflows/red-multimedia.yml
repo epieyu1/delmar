@@ -108,7 +108,7 @@ jobs:
            for(const visit of repeat?["fria","repetida"]:["fria"]){
              records=new Map();errors=[];
              const res=await page.goto(targets[name]+path,{waitUntil:"load"});
-             if(res.status()!==200||new URL(page.url()).pathname!==path)throw Error("Ruta inesperada "+path+" "+res.status());
+             if(!(res.status()===200||(visit==="repetida"&&res.status()===304))||new URL(page.url()).pathname!==path)throw Error("Ruta inesperada "+path+" "+res.status());
              if(path==="/")await page.waitForFunction(()=>performance.now()>=5000, {timeout:10000});
              else {
                await page.evaluate(()=>Promise.all([...document.images].filter(im=>im.getBoundingClientRect().top<innerHeight&&im.offsetWidth).map(im=>im.decode().catch(()=>{}))));
@@ -123,7 +123,7 @@ jobs:
              });
              const requests=[...records.values()];
              const bytes=rx=>requests.filter(x=>rx.test(x.p)&&!x.cache).reduce((n,r)=>n+r.bytes,0);
-             const result={name,mode,path,visit,...ui,bytes:bytes(/./),media:bytes(/^\/(img|video)\//),images:bytes(/^\/img\//),video:bytes(/^\/video\//),cached:requests.filter(x=>x.cache).length,failed:requests.filter(x=>x.status>=400).length,errors:[...errors]};
+             const result={name,mode,path,visit,status:res.status(),...ui,bytes:bytes(/./),media:bytes(/^\/(img|video)\//),images:bytes(/^\/img\//),video:bytes(/^\/video\//),cached:requests.filter(x=>x.cache).length,failed:requests.filter(x=>x.status>=400).length,errors:[...errors]};
              reports.push({...result,requests});
              save("visitas",reports);log("VISITA",result);
              if(visit==="fria"&&repeat)await page.goto("about:blank");
@@ -133,8 +133,7 @@ jobs:
           try{
            for(const mode of Object.keys(modes))for(const name of Object.keys(targets))await measure(name,mode,"/",true);
            for(const name of Object.keys(targets))for(const mode of Object.keys(modes))await measure(name,mode,"/catalogo/",true);
-           for(const p of products)for(const name of Object.keys(targets))await measure(name,"movil",p.path,false);
-           for(const name of Object.keys(targets))await measure(name,"escritorio",products[0].path,true);
+           for(const mode of Object.keys(modes))for(const p of products)for(const name of Object.keys(targets))await measure(name,mode,p.path,p===products[0]);
           }finally{await browser.close();server.close()}
           const links=fs.readdirSync("dist",{recursive:true}).filter(x=>x.endsWith(".html")).map(f=>fs.readFileSync("dist/"+f,"utf8")).join("\n");
           const media=[...new Set([...links.matchAll(/\/(?:img|video)\/[a-z0-9-]+\.(?:webp|webm|mp4)\?v=[a-f0-9]{16}/g)].map(m=>m[0]))];
